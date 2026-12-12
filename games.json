@@ -1,0 +1,16 @@
+[
+  {
+    "id": "betsuhan3d",
+    "title": "別班 特務作戦 3D",
+    "description": "three.js製の3D協力シューティング。仲間と合流して特務作戦に挑む、オンライン対応のミッション型アクション。",
+    "type": "external",
+    "play": "https://wataseryo.github.io/betsuhan3d/",
+    "players": "1〜4人",
+    "online": true,
+    "controls": "キーボード＋マウス（移動とマウス照準で操作）",
+    "mobile": "PC推奨",
+    "tags": ["3D", "協力", "シューティング", "オンライン"],
+    "released": "2026-12-01",
+    "playtime": "15分〜"
+  }
+]

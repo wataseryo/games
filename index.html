@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wataseryo games</title>
+<meta name="description" content="ブラウザだけで遊べる自作ゲームのポータル。インストール不要、URLを開くだけ。">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <p class="site-kicker">PLAY IN YOUR BROWSER</p>
+  <h1 class="site-title">wataseryo games</h1>
+  <p class="site-tagline">ブラウザだけで遊べる自作ゲーム置き場。インストールもログインも要りません。遊びたいものを選んでください。</p>
+</header>
+
+<main class="site-main">
+  <p id="status" class="status" role="status">読み込み中…</p>
+  <ul id="game-list" class="game-grid"></ul>
+</main>
+
+<footer class="site-footer">
+  <p>掲載内容は <code>games.json</code> で管理しています。追加方法は <a href="https://github.com/wataseryo/games#ゲームを追加する方法">README</a> を参照。</p>
+</footer>
+
+<script src="assets/portal.js"></script>
+</body>
+</html>
