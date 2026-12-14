@@ -25,6 +25,7 @@ const OUT_DIR = join(ROOT, 'assets', 'thumbs');
 const WIDTH = 1280, HEIGHT = 720;
 const DEFAULT_WAIT = 12000;       // 画面が出そろうまでの待ち時間(ms)
 const SMALL_PNG = 20 * 1024;      // これ未満はほぼ単色＝撮り損ねの疑い
+const BIG_PNG = 800 * 1024;       // これを超えると一覧の読み込みが重い(失敗ではない)
 
 /* ---- 引数 ---- */
 const argv = process.argv.slice(2);
@@ -111,6 +112,8 @@ for (const g of targets) {
     if (dead.length) note.push(`⚠ 読込失敗 ${dead.length}件: ${dead[0]}`);
     console.log(`${g.id}: 保存しました  ${kb}KB  canvas=${canvas}  待ち=${ms}ms`);
     note.forEach(n => console.log(`   ${n}`));
+    /* 3Dゲームの画面は圧縮が効かず1MBを超えることがある。失敗ではないが、一覧の読み込みは重くなる */
+    if (statSync(out).size > BIG_PNG) console.log(`   ※ ${kb}KBと大きめです。一覧ページの読み込みが重くなるのが気になるなら、軽い画像に差し替えてください`);
     if (note.length) ng++;
   } catch (e) {
     console.log(`${g.id}: 失敗  ${String(e.message).split('\n')[0].slice(0, 100)}`);
