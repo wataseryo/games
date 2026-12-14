@@ -38,5 +38,18 @@
     "id": "chochin-rally",
     "type": "bundled",
     "play": "games/chochin-rally/"
+  },
+  {
+    "title": "こもれび村",
+    "description": "木を切って、ブロックや設計図で家を建てて、動物の住民をむかえる村づくりゲーム。砂漠や雪の里の探検、畑・釣り・クラフト・商人との買い物、夜の「かげ」との戦いも。最初に操作の練習つき。",
+    "players": "1人",
+    "online": false,
+    "controls": "歩く：WASD／見まわす：矢印キーか右ドラッグ／切る・ほる・置く：Fかクリック／話す：E／つくる：B／バッグ：I／地図：M",
+    "mobile": "パソコン向け",
+    "tags": ["村づくり", "3D", "クラフト", "のんびり"],
+    "playtime": "30分〜",
+    "id": "komorebi-mura",
+    "type": "bundled",
+    "play": "games/komorebi-mura/"
   }
 ]
