@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>こもれび村</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="world"></div>
+<div id="hud">
+  <div id="status">
+    <div class="lv"><small>Lv</small><b id="lv">1</b></div>
+    <div class="st"><div id="rank"></div><div class="hb"><i id="bar"></i><span id="need"></span></div>
+      <div class="nums"><span title="住民">👪<b id="popu">0</b></span><span title="住みやすさ">🏡<b id="comf">0</b></span><span title="食べもの">🍽<b id="foodn">0</b></span></div></div>
+  </div>
+  <div id="goal"></div>
+  <div id="coach"></div>
+  <div id="when"><div><span id="sky">☀️</span><b id="clock"></b></div><div id="date"></div></div>
+  <div id="btns"><button id="mapbtn" title="地図（M）">🗺️</button><button id="bagbtn" title="バッグ（I）">🎒</button><button id="nbtn" title="村ノート（N）">📖</button><button id="mute" title="音">🔊</button></div>
+  <div id="mats"></div>
+  <button id="hp" title="食べて元気に（X）"></button>
+  <div id="selname"></div>
+  <div id="dock"><button id="bbtn"><i>🔨</i><span>つくる</span><u>B</u></button><div id="hot"></div><button id="rot" class="rd">🔄</button><button id="undo" class="rd">↩</button></div>
+  <div id="lift"><button id="lup" class="rd">▲</button><button id="ldn" class="rd">▼</button></div>
+  <div id="hint"></div>
+  <button id="act" class="tb">・</button><button id="jump" class="tb">⤴</button>
+</div>
+<div id="arrow"><b></b><span></span></div>
+<div id="stick"><i id="knob"></i></div>
+<div id="toasts"></div>
+<div id="banner"></div>
+<div id="caught"></div>
+<div id="dialog"><img id="dface" alt=""><div class="db"><div class="dn"><b id="dname"></b><span id="dsub"></span><span id="dheart"></span></div><p id="dtext"></p><div id="dbtn"></div></div></div>
+<div id="build" class="ov"><div class="sheet"><button class="x">×</button><div id="btabs"></div><div id="bgrid"></div></div></div>
+<div id="note" class="ov"><div class="book"><button class="x">×</button><div id="ntabs"></div><div id="nbody"></div></div></div>
+<div id="item" class="ov"><div class="book"><button class="x">×</button><div id="ihead"></div><div id="ibody"></div></div></div>
+<div id="hurt"></div>
+<div id="level"><div id="lbody"></div><span>タップして とじる</span></div>
+<div id="title"><div><h1><span>こ</span><span>も</span><span>れ</span><span>び</span><span>村</span></h1><p>木を切って、家を建てて、みんなを むかえよう。</p><button id="cont" class="btn pri">つづきから</button><button id="start" class="btn">はじめる</button></div></div>
+<div id="fade"><span id="ftext">すやすや…</span></div>
+<div id="nogl">この画面を うごかすには WebGL2 が必要です。新しい Chrome・Edge・Safari で開いてください。</div>
+<script src="js/util.js"></script><script src="js/data.js"></script><script src="js/world.js"></script><script src="js/models.js"></script><script src="js/gfx.js"></script><script src="js/life.js"></script><script src="js/items.js"></script><script src="js/trade.js"></script><script src="js/shops.js"></script><script src="js/audio.js"></script><script src="js/fx.js"></script><script src="js/beasts.js"></script><script src="js/foes.js"></script><script src="js/play.js"></script><script src="js/ui.js"></script><script src="js/coach.js"></script><script src="js/main.js"></script>
+</body>
+</html>
