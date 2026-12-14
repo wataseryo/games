@@ -6,14 +6,36 @@
 <title>wataseryo games</title>
 <meta name="description" content="ブラウザだけで遊べる自作ゲームのポータル。インストール不要、URLを開くだけ。">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#05060d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Noto+Sans+JP:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
+
+<!-- 背景演出（装飾のみ・内容は持たない） -->
+<div class="bg" aria-hidden="true">
+  <div class="bg-glow"></div>
+  <div class="bg-grid"></div>
+  <div class="bg-scan"></div>
+  <div class="bg-vignette"></div>
+</div>
+
 <header class="site-header">
+  <div class="hud" aria-hidden="true">
+    <span class="hud-item hud-credit">CREDIT <b>∞</b></span>
+    <span class="hud-sep"></span>
+    <span class="hud-item hud-count" id="game-count">LOADING</span>
+  </div>
+
   <p class="site-kicker">PLAY IN YOUR BROWSER</p>
-  <h1 class="site-title">wataseryo games</h1>
+  <h1 class="site-title">
+    <span class="site-title-neon">wataseryo games</span>
+  </h1>
   <p class="site-tagline">ブラウザだけで遊べる自作ゲーム置き場。インストールもログインも要りません。遊びたいものを選んでください。</p>
+  <p class="insert-coin" aria-hidden="true"><span>INSERT COIN &mdash; PRESS START</span></p>
 </header>
 
 <main class="site-main">
