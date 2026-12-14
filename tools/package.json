@@ -1,0 +1,13 @@
+{
+  "name": "games-tools",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ゲームポータルの運用スクリプト。サイトの公開には不要で、サムネイル生成などを手元で動かすためだけに使う。",
+  "scripts": {
+    "thumbs": "node thumbs.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}
