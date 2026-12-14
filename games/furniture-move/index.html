@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <!-- 拡大・ダブルタップは CSS の touch-action と input.js の gesturestart で止める -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#2d2620">
+  <meta name="format-detection" content="telephone=no">
+  <title>ふたりで搬入！えっさほいさ運送</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 間取り・荷物・作業員・情報帯は Canvas -->
+  <canvas id="game" aria-label="ゲーム画面"></canvas>
+
+  <!-- タイトル・現場一覧・ポーズ・請求書（HTML を重ねる） -->
+  <div id="screen" class="screen"></div>
+
+  <!-- プレイ中の小さなボタン（2人の指が届きにくい上部中央） -->
+  <div id="hudButtons" class="hud-buttons hidden">
+    <button id="pauseBtn" class="hud-btn" type="button" aria-label="一時停止">||</button>
+    <button id="restartBtn" class="hud-btn" type="button" aria-label="やり直す">↻</button>
+    <button id="muteBtn" class="hud-btn" type="button" aria-label="音の切り替え（全部オン、BGMオフ、全部オフ）">♪</button>
+  </div>
+
+  <!-- スマホを縦にしているとき -->
+  <div id="rotate" class="rotate">
+    <div class="rotate-phone"></div>
+    <p>スマホを横にして、<br>2人で左右から持ってね</p>
+  </div>
+
+  <noscript>このゲームを遊ぶには JavaScript を有効にしてください。</noscript>
+
+  <!-- ES Modules は使わず、順番に読み込む（file:// でも動くように） -->
+  <script src="js/params.js"></script>
+  <script src="js/levels/common.js"></script>
+  <script src="js/levels/ch1.js"></script>
+  <script src="js/levels/ch2.js"></script>
+  <script src="js/levels/ch3.js"></script>
+  <script src="js/levels/ch4.js"></script>
+  <script src="js/levels/ch5.js"></script>
+  <script src="js/levels/solutions.js"></script>
+  <script src="js/levels/finish.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/hoist.js"></script>
+  <script src="js/cpu.js"></script>
+  <script src="js/autopilot.js"></script>
+  <script src="js/replay.js"></script>
+  <script src="js/billing.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/progress.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/render-items.js"></script>
+  <script src="js/render-scene.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/screens.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
