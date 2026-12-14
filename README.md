@@ -1,4 +1,4 @@
-# wataseryo games
+# あそびば
 
 ブラウザだけで遊べる自作ゲームのポータル。
 公開URL: **https://wataseryo.github.io/games/**
