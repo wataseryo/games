@@ -12,5 +12,18 @@
     "tags": ["3D", "協力", "シューティング", "オンライン"],
     "released": "2026-12-11",
     "playtime": "15分〜"
+  },
+  {
+    "id": "furniture-move",
+    "title": "ふたりで搬入！えっさほいさ運送",
+    "description": "2人で荷物の両端を持って、せまい家に運びこむ協力アクション。息が合わないと壁にゴンッ、最後に修理代だらけの請求書が届く。",
+    "type": "bundled",
+    "play": "games/furniture-move/",
+    "players": "1〜2人",
+    "online": false,
+    "controls": "キーボード（1人目：WASD＋スペース、2人目：矢印キー＋Enter）",
+    "mobile": "スマホOK（横向き）",
+    "tags": ["協力", "2D", "アクション"],
+    "playtime": "5分〜"
   }
 ]
