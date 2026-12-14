@@ -25,5 +25,18 @@
     "mobile": "スマホOK（横向き）",
     "tags": ["協力", "2D", "アクション"],
     "playtime": "5分〜"
+  },
+  {
+    "title": "ちょうちんラリー",
+    "description": "お祭りの夜をカートで走る3Dレース。ちょうちんの火を集めて速くなり、アイテムとドリフトで1位をめざそう。コースは5つ。",
+    "players": "1人",
+    "online": false,
+    "controls": "キーボード（矢印キーで運転、Spaceでドリフト、Xでアイテム、Cでうしろを見る）",
+    "mobile": "スマホOK（横向き）",
+    "tags": ["レース", "3D", "1人用"],
+    "playtime": "5分〜",
+    "id": "chochin-rally",
+    "type": "bundled",
+    "play": "games/chochin-rally/"
   }
 ]
