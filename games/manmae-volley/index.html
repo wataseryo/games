@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#3a2c20">
+  <meta name="format-detection" content="telephone=no">
+  <title>まんまえバレー</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 縦持ちのスマホでは #stage ごと 90 度回す（main.js の layout） -->
+  <div id="stage">
+    <canvas id="game" aria-hidden="true"></canvas>
+    <canvas id="over" aria-label="ゲーム画面"></canvas>
+    <div id="hud" class="hidden">
+      <button id="pauseBtn" type="button" aria-label="ポーズ">Ⅱ</button>
+      <button id="muteBtn" type="button" aria-label="音">♪</button>
+    </div>
+    <div id="ui"></div>
+  </div>
+  <noscript>このゲームを遊ぶには JavaScript を有効にしてください。</noscript>
+
+  <script src="js/constants.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/cpu.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/room.js"></script>
+  <script src="js/gl.js"></script>
+  <script src="js/figures.js"></script>
+  <script src="js/actors.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/overlay.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ハコサッカー</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+
+<div id="bar" hidden>
+  <b id="s0" class="t0">0</b><span id="clock">2:00</span><b id="s1" class="t1">0</b>
+</div>
+<button id="pb" data-a="pause" aria-label="一時停止">II</button>
+<div id="stick"><i id="nub"></i></div>
+<button id="tj">ジャンプ</button><button id="tb">ブースト</button><button id="tc">カメラ</button>
+
+<section id="title">
+  <h1>ハコサッカー</h1>
+  <p id="lead">車で体当たりして、大きなボールをゴールに入れよう。壁も天井も走れるよ。</p>
+  <div class="modes">
+    <button data-a="solo"><b>ひとりで</b><span>コンピューターと1対1</span></button>
+    <button data-a="vs" class="pc"><b>ふたりで対戦</b><span>画面を半分こして1対1</span></button>
+    <button data-a="coop" class="pc"><b>ふたりで協力</b><span>コンピューター2台と2対2</span></button>
+  </div>
+  <div class="lv"><span>コンピューターの強さ</span><button data-l="0">よわい</button><button data-l="1">ふつう</button><button data-l="2">つよい</button></div>
+  <div class="lv"><button id="mods">コートの変化：あり</button><span>点が入るたびに、巨大ボールや月の重力に</span></div>
+  <table class="pc">
+    <tr><th></th><th>走る・曲がる</th><th>ジャンプ</th><th>ブースト</th><th>カメラ</th></tr>
+    <tr><td class="t0">プレイヤー1</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td><kbd>スペース</kbd></td><td><kbd>F</kbd></td><td><kbd>Q</kbd></td></tr>
+    <tr><td class="t1">プレイヤー2</td><td><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></td><td><kbd>Enter</kbd></td><td><kbd>L</kbd></td><td><kbd>K</kbd></td></tr>
+  </table>
+  <p class="tip pc">ブースト中は前のキーがいらない。空中でジャンプをもう1回＋方向キーで、くるっと体当たり。</p>
+  <p class="tip sp">左半分をなぞって運転、右のボタンでジャンプとブースト。</p>
+  <button id="mute" data-a="mute">音：オン</button>
+</section>
+
+<section id="pause" hidden>
+  <h2>ひとやすみ</h2>
+  <button class="big" data-a="resume">つづける</button><button data-a="again">はじめから</button><button data-a="title">タイトルへ</button>
+</section>
+
+<section id="result" hidden>
+  <h2 id="rt"></h2><p id="rs"></p><p id="rx"></p>
+  <button class="big" id="again" data-a="again">もう1回</button><button data-a="title">タイトルへ</button>
+</section>
+
+<script src="js/sim.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+/* ハコサッカー */
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: #100c28; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", sans-serif; }
+#gl, #hud { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.t0 { --c: #ffb31a; } .t1 { --c: #8a5cff; }
+
+#bar { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; border-radius: 14px; overflow: hidden; pointer-events: none; font-variant-numeric: tabular-nums; }
+#bar b { background: var(--c); min-width: 62px; padding: 3px 12px; text-align: center; font-size: 32px; line-height: 1.25; }
+#bar .t0 { color: #2b1a00; }
+#clock { background: #100c28; min-width: 100px; text-align: center; font-size: 26px; font-weight: 800; display: grid; place-items: center; }
+#clock.hot { color: #ff7a66; }
+#pb { position: fixed; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 12px; background: rgba(16, 12, 40, .6); font-weight: 900; display: none; }
+.playing #pb { display: block; }
+
+section { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; padding: 18px; overflow: auto; text-align: center; background: rgba(16, 12, 40, .58); touch-action: pan-y; }
+h1 { font-size: clamp(42px, 10vmin, 92px); font-weight: 900; letter-spacing: .02em; line-height: 1.1; color: #ffcf4a; text-shadow: 0 .06em 0 #6a35d8; }
+h2 { font-size: clamp(34px, 9vmin, 76px); font-weight: 900; }
+#lead { font-size: clamp(15px, 2.2vmin, 19px); max-width: 34em; line-height: 1.6; text-wrap: balance; }
+.modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 4px; }
+.modes button { width: 218px; padding: 16px 12px; border-radius: 16px; background: #ffb31a; color: #2b1a00; transition: transform .12s; }
+.modes button:nth-child(2) { background: #8a5cff; color: #fff; } .modes button:nth-child(3) { background: #ff6a45; color: #2b0a00; }
+.modes button:hover { transform: translateY(-4px); } .modes button:active { transform: scale(.97); }
+.modes b { display: block; font-size: 23px; } .modes span { font-size: 13.5px; }
+.lv { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; } .lv span { font-size: 14px; margin-right: 4px; }
+.lv button, #mute, section > button { padding: 10px 18px; min-height: 44px; border-radius: 12px; background: rgba(255, 255, 255, .16); font-weight: 700; }
+.lv button.sel { background: #fff; color: #2a1a5e; }
+section > button { min-width: 190px; } section > .big { background: #ffb31a; color: #2b1a00; font-size: 22px; padding: 14px 28px; } #mute { min-width: 0; }
+table { border-collapse: collapse; font-size: 14px; background: rgba(16, 12, 40, .6); border-radius: 12px; } th { font-weight: 400; opacity: .85; } th, td { padding: 7px 13px; } td:first-child { color: var(--c); filter: brightness(1.25); font-weight: 800; white-space: nowrap; }
+kbd { display: inline-block; font: inherit; font-weight: 700; min-width: 27px; padding: 3px 7px; margin: 0 2px; border-radius: 6px; background: #fff; color: #2a1a5e; white-space: nowrap; }
+.tip { font-size: 14px; line-height: 1.6; } .sp { display: none; }
+#rs { font-size: 52px; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+/* スマホの操作 */
+#stick, #tj, #tb, #tc { display: none; position: fixed; }
+.touch .pc { display: none; } .touch .sp { display: block; }
+.touch.playing #tj, .touch.playing #tb, .touch.playing #tc { display: block; }
+#tj, #tb { border-radius: 50%; font-weight: 800; font-size: 14px; touch-action: none; background: rgba(255, 255, 255, .22); border: 3px solid rgba(255, 255, 255, .7); }
+#tj { width: 88px; height: 88px; right: max(18px, env(safe-area-inset-right)); bottom: 104px; } #tb { width: 100px; height: 100px; right: calc(max(18px, env(safe-area-inset-right)) + 84px); bottom: 22px; background: rgba(255, 179, 26, .5); }
+#tj.on, #tb.on { background: #fff; color: #2a1a5e; }
+#tc { right: 66px; top: 12px; height: 44px; padding: 0 12px; border-radius: 12px; background: rgba(16, 12, 40, .6); font-size: 13px; }
+#stick { width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .5); background: rgba(255, 255, 255, .10); pointer-events: none; } #stick.on { display: block; }
+#nub { position: absolute; inset: 33px; border-radius: 50%; background: rgba(255, 255, 255, .8); }
+@media (max-height: 520px) { section { gap: 8px; padding: 10px; } h1 { font-size: 36px; } .modes button { padding: 10px; } #lead { font-size: 14px; } }

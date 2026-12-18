@@ -1,0 +1,44 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1d2a22;
+  /* スクロール・ズーム・長押しメニュー・選択を抑止 */
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+
+/* 自動コピーできない時に結果の文を見せる欄（ここだけ文字を選べる） */
+#share-box {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(90vw, 420px);
+  height: 64px;
+  padding: 8px;
+  font-size: 15px;
+  border: 2px solid #ffd76a;
+  border-radius: 8px;
+  background: #fffdf4;
+  color: #222;
+  resize: none;
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: auto;
+}
+#share-box[hidden] { display: none; }

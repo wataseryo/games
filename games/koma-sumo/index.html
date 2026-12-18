@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <!-- ピンチ・ダブルタップの拡大は CSS の touch-action と main.js の gesturestart で止める -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#6b4a2e">
+  <meta name="format-detection" content="telephone=no">
+  <title>ぶつかりコマ相撲</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 土俵・コマ・HUD・演出は Canvas -->
+  <canvas id="game" aria-label="ゲーム画面"></canvas>
+
+  <!-- タイトル・選択・リザルト・オンラインなどの画面（HTML を重ねる） -->
+  <div id="screen" class="screen"></div>
+
+  <!-- 試合中の小さなボタン（位置は画面の向きとモードで main.js が切り替える） -->
+  <div id="hudButtons" class="hud-buttons">
+    <button id="pauseBtn" class="hud-btn pause-btn hidden" type="button" aria-label="ポーズ"><span class="hud-btn-icon">||</span><span class="hold-ring"></span></button>
+    <button id="netBtn" class="hud-btn net-btn hidden" type="button" aria-label="通信の状態"><span class="net-bars"><i></i><i></i><i></i></span><span class="net-warn hidden">！</span></button>
+    <button id="muteBtn" class="hud-btn mute-btn" type="button" aria-label="ミュート" aria-pressed="false">♪</button>
+  </div>
+
+  <div id="banner" class="banner hidden" role="status"></div>
+  <div id="netInfo" class="net-info hidden"></div>
+  <div id="debugInfo" class="debug-info hidden"></div>
+  <div id="toast" class="toast hidden" role="status"></div>
+  <div id="announce" class="visually-hidden" aria-live="polite"></div>
+
+  <noscript>このゲームを遊ぶには JavaScript を有効にしてください。</noscript>
+
+  <!-- ES Modules は使わず、順番に読み込む（file:// でも動くように） -->
+  <script src="js/constants.js"></script>
+  <script src="js/trig.js"></script>
+  <script src="js/rng.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/cpu.js"></script>
+  <script src="js/codes.js"></script>
+  <script src="js/netproto.js"></script>
+  <script src="js/netsession.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/savedata.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/online.js"></script>
+
+  <!-- オンライン対戦用の PeerJS（ユーザー承認済みの唯一の外部ライブラリ）。版と SRI を固定。
+       読み込めなくても、オンライン以外のモードは普通に遊べる（net.js は呼ばれるまで Peer に触らない）。
+       defer だと CDN が遅いときに DOMContentLoaded（＝ゲームの起動）まで待たされるので async にする -->
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"
+          integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu"
+          crossorigin="anonymous" async
+          onload="window.KomaSumo && KomaSumo.onPeerScript && KomaSumo.onPeerScript(true)"
+          onerror="window.KomaSumo && KomaSumo.onPeerScript && KomaSumo.onPeerScript(false)"></script>
+</body>
+</html>

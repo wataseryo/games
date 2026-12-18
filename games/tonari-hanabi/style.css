@@ -1,0 +1,26 @@
+:root {
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background: #0d1230;
+  overscroll-behavior: none;
+  position: fixed; inset: 0; width: 100%;
+}
+#game {
+  display: block; width: 100%; height: 100%;
+  touch-action: none;
+  user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+noscript { color: #fff; }
+#codeInput {
+  position: fixed; box-sizing: border-box; margin: 0; padding: 0 12px;
+  border: 3px solid #ffe9a0; border-radius: 14px; background: #f7f3e8; color: #2a2238;
+  font-family: inherit; font-weight: 800; text-align: center; text-transform: uppercase; letter-spacing: 0.1em;
+  touch-action: auto; user-select: text; -webkit-user-select: text;
+}
+#codeInput[hidden] { display: none; }
