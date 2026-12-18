@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <!-- 拡大は禁止しない（読みやすさのため）。盤面での誤ズームは CSS の touch-action と main.js の gesturestart で防ぐ -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#cfe8f5">
+  <title>ころころダイス便</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 盤面・サイコロ・演出は Canvas、ボタンや文字は HTML で重ねる -->
+  <canvas id="game" aria-label="ゲーム画面"></canvas>
+
+  <!-- プレイ中の HUD（中身は main.js が作る） -->
+  <div id="hud" class="hud hidden"></div>
+
+  <!-- 読み上げ専用の知らせ（クリア・時間切れなど）。見た目には出さない -->
+  <div id="announce" class="visually-hidden" aria-live="polite"></div>
+
+  <!-- タイトル・リザルト・対戦コードなどの画面 -->
+  <div id="screen" class="screen"></div>
+
+  <!-- どの画面でも右上にミュート -->
+  <button id="muteBtn" class="mute-btn" type="button" data-action="mute" aria-label="ミュート" aria-pressed="false">♪</button>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <noscript>このゲームを遊ぶには JavaScript を有効にしてください。</noscript>
+
+  <!-- ES Modules は使わず、順番に読み込む（file:// でも動くように） -->
+  <script src="js/constants.js"></script>
+  <script src="js/rng.js"></script>
+  <script src="js/dice.js"></script>
+  <script src="js/board.js"></script>
+  <script src="js/solver.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/codes.js"></script>
+  <script src="js/versus.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/savedata.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/vsmode.js"></script>
+</body>
+</html>

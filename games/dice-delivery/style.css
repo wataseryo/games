@@ -1,0 +1,623 @@
+/*
+ * ころころダイス便 — 画面のスタイル
+ * 色は render.js の PALETTE とそろえてある（サイコロ＝クリームと紺、配達印＝朱色、玄関マット＝オレンジ）。
+ * 動きの時間は --t-* の変数。prefers-reduced-motion のときは最後のブロックで動きを止める。
+ */
+:root {
+  --ink: #2d3a5a;          /* 紺: 文字・サイコロの目 */
+  --ink-soft: #55607d;
+  --accent: #e0533d;       /* 朱: 配達印・いちばん大事なボタン */
+  --accent-dark: #b8402e;
+  --mat: #f2a65a;          /* 玄関マット */
+  --gold: #f0b429;         /* 星 */
+  --paper: #fffaf0;
+  --paper-line: #e8dcc0;
+  --btn: #fff6e0;          /* サイコロの面と同じクリーム */
+  --btn-edge: #c9b48a;
+  --btn-hover: #fffbef;
+  --die-face: #fff6e0;
+  --die-edge: #d9c9a3;
+  --muted: #5f6677;        /* 薄い文字（クリーム地で約5.5:1。小さい字でも読める濃さ） */
+  --over-s: #9a5410;       /* 目標を超えた手数（S が消えた）: こげた橙、クリーム地で約5:1 */
+  --over-a: #545a6a;       /* さらに超えた手数（A も消えた）: 濃い灰、約6.5:1 */
+  --star-text: #a05f00;    /* 小さな星の文字（金色だと薄すぎるので、濃い山吹色） */
+  --good: #3f9b5a;
+  --rank-s: #e0533d;
+  --rank-a: #e08a3d;
+  --rank-b: #5a7fb0;
+  --t-press: 70ms;
+  --t-pop: 0.32s;
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --side-layout: 0;        /* 横持ちの小さい画面で 1（下の media query）。main.js が C.SIDE_LAYOUT_MEDIA とのずれを確かめる */
+  /* 横持ちの小さい画面での、左の札の列・右のボタンの列の幅（一時停止のカードがこの間に収まるよう共有する） */
+  --side-left-w: clamp(150px, 27vw, 230px);
+  --side-right-w: clamp(112px, 19vw, 160px);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #d8eef6;
+  color: var(--ink);
+  font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  /* スクロール・ズーム・長押しメニュー・選択を止める */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.hidden { display: none !important; }
+
+/* ---------- 共通ボタン ---------- */
+/* サイコロ小包のような、厚みのあるボタン。押すと沈む */
+button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--btn);
+  border: 2px solid var(--btn-edge);
+  border-radius: 14px;
+  min-height: 48px;
+  padding: 8px 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 4px 0 var(--btn-edge), 0 6px 10px rgba(45, 58, 90, 0.08);
+  transition: transform var(--t-press) ease-out, box-shadow var(--t-press) ease-out, background-color 0.15s;
+}
+@media (hover: hover) {
+  button:hover:not(:disabled) { background: var(--btn-hover); transform: translateY(-1px); box-shadow: 0 5px 0 var(--btn-edge), 0 8px 12px rgba(45, 58, 90, 0.1); }
+  button.primary:hover:not(:disabled) { background: #e8624c; box-shadow: 0 5px 0 var(--accent-dark), 0 8px 12px rgba(224, 83, 61, 0.25); }
+}
+button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--btn-edge); transition-duration: 30ms; }
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button.primary {
+  background: var(--accent); color: #fff; border-color: var(--accent-dark);
+  box-shadow: 0 4px 0 var(--accent-dark), 0 6px 12px rgba(224, 83, 61, 0.2);
+  font-weight: bold; font-size: 1.15em; letter-spacing: 0.04em;
+}
+button.primary:active:not(:disabled) { box-shadow: 0 1px 0 var(--accent-dark); }
+button.small { min-height: 36px; padding: 4px 10px; font-size: 0.9em; border-radius: 10px; }
+/* 押せなかったとき（戻す手がない など）: 首を振る */
+button.nope { animation: nope 0.32s ease-out; }
+@keyframes nope { 20% { transform: translateX(-5px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } 100% { transform: none; } }
+/* 2回押しの確認中（「本当に？」）: 朱色の札になって一度ぐらっと揺れ、下の線が受付時間ぶん縮んでいく。
+   線の長さの時間 --confirm-ms は main.js の confirmTwice が C.CONFIRM_TWICE_MS から入れる */
+button.confirming {
+  position: relative; overflow: hidden;
+  background: #ffe4da; border-color: var(--accent); color: var(--accent-dark); font-weight: bold;
+  box-shadow: 0 4px 0 var(--accent), 0 6px 12px rgba(224, 83, 61, 0.2);
+  animation: confirmNudge 0.36s ease-out;
+}
+button.confirming::after {
+  content: ''; position: absolute; left: 8px; right: 8px; bottom: 3px; height: 3px; border-radius: 2px;
+  background: var(--accent); transform-origin: left center;
+  animation: confirmTimer var(--confirm-ms, 3000ms) linear forwards;
+}
+@keyframes confirmNudge { 25% { transform: rotate(-3deg) scale(1.04); } 55% { transform: rotate(2deg); } 100% { transform: none; } }
+@keyframes confirmTimer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+.mute-btn {
+  position: fixed;
+  top: calc(8px + var(--safe-top));
+  right: calc(8px + var(--safe-right));
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  z-index: 30;
+  font-size: 22px;
+  border-radius: 50%;
+}
+/* ミュート中は斜線を引く */
+.mute-btn.is-muted { color: var(--muted); }
+.mute-btn.is-muted::after {
+  content: ''; position: absolute; left: 11px; right: 11px; top: 50%; height: 3px;
+  background: var(--accent); border-radius: 2px; transform: rotate(-40deg);
+}
+
+/* ---------- HUD ---------- */
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none; /* 盤面のスワイプを邪魔しない。ボタンだけ押せる */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  z-index: 10;
+  padding: 0 var(--safe-right) 0 var(--safe-left); /* main.js の measureHud がこの値も盤面の配置に使う */
+}
+.hud button, .hud .hint { pointer-events: auto; }
+/* 一時停止中: HUD は薄くして押せなくする。≡ だけは押せて、押すと再開（main.js の setHudPaused） */
+.hud.is-paused .hud-top, .hud.is-paused .hud-bottom button:not(.menu-btn) { opacity: 0.4; transition: opacity 0.15s; }
+.hud.is-paused button:not(.menu-btn), .hud.is-paused .hint { pointer-events: none; }
+.hud-top {
+  padding: calc(8px + var(--safe-top)) 64px 0 8px; /* 右は ♪ ボタンのぶん空ける */
+}
+.hud-row1 { display: flex; align-items: center; gap: 6px 8px; min-height: 48px; flex-wrap: wrap; }
+.hud-row1:empty { display: none; }
+.hud-title {
+  font-weight: bold; font-size: 1.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  min-width: 0; flex: 0 1 auto;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.hud-row2 { display: flex; align-items: center; justify-content: center; gap: 6px 8px; margin-top: 4px; font-size: 1em; flex-wrap: wrap; }
+/* 数字の札（紙のチップ）。空の背景の上でも読みやすく */
+.hud-stat {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(255, 250, 240, 0.9);
+  border: 2px solid var(--paper-line);
+  border-radius: 999px;
+  padding: 1px 10px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.hud-stat b { font-size: 1.3em; display: inline-block; transition: color 0.25s; }
+/* 数字が変わっても札の幅が揺れないように（等幅の数字＋最小幅。どちらも必要） */
+.hud-stat b, .hud-time { font-variant-numeric: tabular-nums; }
+.hud-stat b { min-width: 1.3ch; text-align: center; }
+#hudMoves b { min-width: 2ch; }
+#taScore { min-width: 3ch; }
+/* 手数と目標の札:「手数 3 /目標 5」。目標は小さめ */
+.hud-moves .of { font-size: 0.85em; color: var(--ink-soft); margin-left: 2px; }
+/* 対戦の時間の札は幅を固定し、中身を中央に（数字の桁が増えても札・盤面が動かず、数字の左に変なすき間も出ない） */
+.hud-clock { width: 8.4em; justify-content: center; }
+.hud-clock b { min-width: 0; }
+.hud-score .dot { color: var(--ink-soft); margin: 0 1px; }
+/* 目標を超えた: 色に加えて「S」「A」に取り消し線の小札を付ける（色だけに頼らない） */
+.hud-stat.over-s b { color: var(--over-s); }
+.hud-stat.over-a b { color: var(--over-a); }
+.hud-stat.over-s::after, .hud-stat.over-a::after {
+  display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 6px;
+  font-size: 0.78em; font-weight: bold; line-height: 1.5;
+  text-decoration: line-through; text-decoration-thickness: 2px;
+  background: #f3e9d6; color: var(--over-s);
+}
+.hud-stat.over-s::after { content: 'S'; }
+.hud-stat.over-a::after { content: 'A'; color: var(--over-a); }
+.hud-stat b.pop { animation: numPop 0.18s ease-out; }
+@keyframes numPop { 0% { transform: scale(1); } 45% { transform: scale(1.22) translateY(-1px); } 100% { transform: scale(1); } }
+/* 目標を超えた瞬間: 札ごとぽよんと揺れる */
+.hud-stat.poyon { animation: poyon 0.4s ease-out; }
+@keyframes poyon { 0% { transform: scale(1); } 30% { transform: scale(1.15, 0.88); } 55% { transform: scale(0.94, 1.08); } 100% { transform: scale(1); } }
+.hud-goal { padding-right: 4px; }
+
+/* サイコロの面の絵（お届け目など）。目の位置は ui.js の faceHtml が置く */
+.pipface {
+  position: relative; display: inline-block; flex: none;
+  width: 1.75em; height: 1.75em;
+  background: var(--die-face);
+  border: 2px solid var(--die-edge);
+  border-radius: 26%;
+  box-shadow: 0 3px 0 var(--die-edge);
+  vertical-align: middle;
+}
+.pipface i {
+  position: absolute; width: 20%; height: 20%; margin: -10% 0 0 -10%;
+  border-radius: 50%; background: var(--ink);
+}
+.pipface.one i { width: 34%; height: 34%; margin: -17% 0 0 -17%; background: var(--accent); box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3px var(--die-face); }
+.face-icon { animation: bob 1.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-2px); } }
+
+/* タイムアタックの残り時間。残りわずかで朱色になり、1秒ごとに脈打つ（点滅はしない） */
+.hud-time {
+  font-size: 1.55em; font-weight: bold; display: inline-block; min-width: 3.2em; text-align: center;
+  background: rgba(255, 250, 240, 0.9); border: 2px solid var(--paper-line); border-radius: 12px; padding: 0 8px;
+  transition: color 0.2s, border-color 0.2s;
+}
+.hud-time.warn { color: var(--accent); border-color: var(--accent); }
+.hud-time.beat { animation: beat 0.45s ease-out; }
+@keyframes beat { 0% { transform: scale(1); } 18% { transform: scale(1.18); } 40% { transform: scale(0.97); } 100% { transform: scale(1); } }
+.hint {
+  margin: 6px auto 0;
+  max-width: 92%;
+  width: fit-content;
+  background: var(--paper);
+  border: 2px solid var(--paper-line);
+  border-radius: 14px;
+  padding: 6px 12px;
+  font-size: 0.95em;
+  text-align: center;
+  box-shadow: 0 3px 8px rgba(45, 58, 90, 0.08);
+  animation: hintIn 0.35s var(--ease-back) 0.25s both;
+}
+@keyframes hintIn { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
+/* 下のボタン: 1段に収める。長い文言は <small> で2行目へ（main.js / vsmode.js） */
+.hud-bottom {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: stretch;
+  padding: 0 8px calc(10px + var(--safe-bottom));
+  flex-wrap: nowrap;
+}
+.hud-bottom button {
+  flex: 1 1 0; min-width: 0; max-width: 132px;
+  padding: 4px 4px; line-height: 1.15;
+  font-size: clamp(13px, 3.8vw, 16px);
+  white-space: nowrap;
+}
+.hud-bottom button small { display: block; font-size: 0.72em; opacity: 0.85; margin-top: 1px; }
+/* ≡（メニュー）: 親指の届く下の左に、押しやすい 52px 角で */
+.hud-bottom .menu-btn { flex: 0 0 52px; max-width: 52px; font-size: 24px; font-weight: bold; padding: 0; }
+button.on { background: #ffe9a8; border-color: #d9b45a; box-shadow: 0 4px 0 #d9b45a; }
+
+/* ---------- 画面（メニュー・カード） ---------- */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  padding: calc(64px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
+}
+.screen > * { pointer-events: auto; }
+.screen:empty { display: none; }
+.screen.at-bottom { align-items: flex-end; }
+.screen.at-bottom .card { max-height: 62%; }
+.screen.at-top { align-items: flex-start; }
+
+.card {
+  background: var(--paper);
+  border: 2px solid var(--paper-line);
+  border-radius: 20px;
+  padding: 16px;
+  width: min(440px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  touch-action: pan-y; /* カードの中は縦スクロールだけ（盤面を伴う画面で拡大したまま遊ばないように） */
+  /* スクロールバーは細く目立たない色に */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 180, 138, 0.7) transparent;
+  box-shadow: 0 5px 0 var(--paper-line), 0 12px 28px rgba(45, 58, 90, 0.14);
+  text-align: center;
+}
+/* 文字の多いカード（しくみ・比較・結果コードの入力など。vsmode.js）だけは拡大もできる（ダブルタップ拡大はしない） */
+.card.zoomable { touch-action: pan-y pinch-zoom; }
+.card::-webkit-scrollbar { width: 6px; }
+.card::-webkit-scrollbar-track { background: transparent; margin: 14px 0; }
+.card::-webkit-scrollbar-thumb { background: rgba(201, 180, 138, 0.7); border-radius: 3px; }
+.card.rise { animation: rise 0.42s var(--ease-back) both; }
+@keyframes rise { from { transform: translateY(36px) scale(0.96); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+.card h1, .card h2 { margin: 4px 0 10px; }
+.card h2 { font-size: 1.35em; letter-spacing: 0.03em; }
+.card .sub { color: var(--muted); font-size: 0.9em; }
+.btn-col { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.btn-col button small { display: block; font-size: 0.75em; color: inherit; opacity: 0.8; font-weight: normal; }
+
+/* タイトル */
+.title-card { background: rgba(255, 250, 240, 0.94); padding-top: 12px; }
+.title-logo { font-size: 2.1em; margin: 0 0 2px; letter-spacing: 0.04em; line-height: 1.25; white-space: nowrap; }
+.logo-ch {
+  display: inline-block;
+  color: var(--ink);
+  text-shadow: 0 3px 0 var(--die-edge);
+  animation: logoIn 0.5s var(--ease-back) both, logoBob 2.4s ease-in-out 0.8s infinite;
+}
+.logo-ch.accent { color: var(--accent); text-shadow: 0 3px 0 #f2c0b4; }
+@keyframes logoIn { from { transform: translateY(-18px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes logoBob { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-4px) rotate(-3deg); } 90% { transform: translateY(1px); } }
+.small-note { font-size: 0.8em !important; margin-bottom: 0; }
+
+/* リザルト */
+.rank-big { font-size: 3em; font-weight: bold; color: var(--accent); line-height: 1; }
+.rank-S { color: var(--rank-s); }
+.rank-A { color: var(--rank-a); }
+.rank-B { color: var(--rank-b); }
+.stars { font-size: 1.9em; letter-spacing: 0.08em; }
+/* 星の枠: 薄い星を先に3つ並べ、その上に取った星が弾んで乗る */
+.star-slot { position: relative; display: inline-block; }
+.star-slot::before { content: '★'; position: absolute; left: 0; top: 0; color: #ece4d0; }
+.stars i { position: relative; font-style: normal; display: inline-block; animation: starPop 0.38s var(--ease-back) both; }
+.stars i.got { color: var(--gold); text-shadow: 0 2px 0 #d1952a; }
+.stars i.miss { color: #b9ae94; }
+@keyframes starPop { from { transform: scale(0) rotate(-60deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.new-badge {
+  display: inline-block; background: var(--accent); color: #fff; border-radius: 6px; padding: 0 6px; font-size: 0.8em; margin-left: 6px;
+  vertical-align: 0.4em; font-weight: bold; animation: starPop 0.38s var(--ease-back) 0.7s both;
+}
+.almost { color: var(--accent); font-weight: bold; animation: almost 0.5s ease-out 0.6s both; }
+/* 最短手順の再生から戻ったときの描き直し（main.js の showResultCard(info, true)）: 星・NEW・惜しいは弾ませない */
+.no-anim .stars i, .no-anim .new-badge, .no-anim .almost { animation: none; }
+@keyframes almost { from { opacity: 0; transform: translateX(-6px); } 40% { opacity: 1; transform: translateX(4px); } 70% { transform: translateX(-2px); } to { opacity: 1; transform: none; } }
+
+/* ステージ選択: 小包の札が並ぶ */
+.stage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+.stage-grid button {
+  min-height: 56px; padding: 2px; font-size: 1.05em; font-weight: bold;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1;
+  animation: tileIn 0.3s var(--ease-back) both;
+}
+@keyframes tileIn { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.stage-grid button .st { font-size: 0.78em; color: var(--star-text); letter-spacing: 0.02em; font-weight: normal; }
+.stage-grid button.rank-S { border-color: var(--gold); box-shadow: 0 4px 0 #d1952a; background: #fff3cf; color: var(--ink); }
+.stage-grid button.fresh { border-color: var(--mat); box-shadow: 0 4px 0 #d4833a; }
+.stage-grid button.locked { background: #e9e5db; color: var(--muted); box-shadow: 0 3px 0 #d3cdbd; border-color: #d3cdbd; }
+/* 鍵の絵（CSS だけで描く） */
+.lock { position: relative; display: block; width: 14px; height: 11px; margin-top: 7px; background: #b3ab98; border-radius: 3px; }
+.lock::before {
+  content: ''; position: absolute; left: 2px; top: -8px; width: 6px; height: 7px;
+  border: 2px solid #b3ab98; border-bottom: none; border-radius: 6px 6px 0 0;
+}
+
+/* カウントダウン: 数字ごとにポンと出る */
+.big-count {
+  font-size: 6.5em; font-weight: bold; color: var(--accent); pointer-events: none;
+  text-shadow: 0 5px 0 #fff, 0 10px 18px rgba(45, 58, 90, 0.2);
+}
+.big-count.pop { animation: countPop 0.5s var(--ease-back); }
+@keyframes countPop { from { transform: scale(2.2); opacity: 0; } 50% { opacity: 1; } to { transform: none; opacity: 1; } }
+
+/* 対戦コード（配達伝票ふう）: 罫線の紙、上に伝票の帯、四隅のミシン目 */
+.slip {
+  position: relative;
+  background: repeating-linear-gradient(#fffaf0, #fffaf0 27px, #efe4c8 28px);
+  padding-top: 40px;
+}
+.slip::before {
+  content: 'コロコロ町　配達伝票';
+  position: absolute; left: 0; right: 0; top: 0;
+  height: 28px; line-height: 28px;
+  background: var(--accent); color: #fff;
+  font-size: 0.85em; font-weight: bold; letter-spacing: 0.2em;
+  border-radius: 18px 18px 0 0;
+  border-bottom: 3px dashed rgba(255, 255, 255, 0.55);
+}
+.slip::after {
+  /* 右上の「配達印」の欄 */
+  content: '印';
+  position: absolute; right: 12px; top: 34px;
+  width: 30px; height: 30px; line-height: 26px;
+  border: 2px solid rgba(224, 83, 61, 0.45); border-radius: 50%;
+  color: rgba(224, 83, 61, 0.55); font-size: 0.8em; font-weight: bold;
+  transform: rotate(-8deg);
+}
+.room-code { display: flex; justify-content: center; align-items: center; gap: 4px; margin: 4px 0 8px; }
+.code-box {
+  display: inline-block; width: 1.5em; height: 1.85em; line-height: 1.75em;
+  font-family: "Consolas", "Menlo", monospace; font-size: 1.7em; font-weight: bold;
+  background: #fff; border: 2px solid var(--accent); border-radius: 6px; color: var(--ink);
+  animation: tileIn 0.3s var(--ease-back) both;
+}
+.code-box:nth-child(2) { animation-delay: 50ms; } .code-box:nth-child(3) { animation-delay: 100ms; }
+.code-box:nth-child(5) { animation-delay: 150ms; } .code-box:nth-child(6) { animation-delay: 200ms; } .code-box:nth-child(7) { animation-delay: 250ms; }
+.code-dash { font-size: 1.5em; font-weight: bold; color: var(--accent); }
+.result-code {
+  font-family: "Consolas", "Menlo", monospace;
+  font-size: 0.95em;
+  word-break: break-all;
+  background: #fff;
+  border: 2px dashed var(--btn-edge);
+  border-radius: 8px;
+  padding: 8px;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default; /* iOS で長押しのコピーができるように */
+}
+input[type="text"], textarea {
+  font-size: 16px; /* iOS で勝手に拡大されないよう 16px 以上 */
+  font-family: inherit;
+  width: 100%;
+  padding: 8px;
+  border: 2px solid var(--btn-edge);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  touch-action: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+textarea { min-height: 70px; resize: vertical; }
+.error { color: var(--accent); font-size: 0.9em; min-height: 1.2em; margin: 4px 0; }
+.vs-table { width: 100%; border-collapse: collapse; font-size: 0.85em; margin-top: 8px; background: rgba(255, 255, 255, 0.55); border-radius: 8px; }
+.vs-table th, .vs-table td { border-bottom: 1px solid var(--paper-line); padding: 5px 3px; }
+.vs-table th { color: var(--ink-soft); }
+.vs-table td.win { background: #ffe9a8; font-weight: bold; position: relative; }
+/* 行が上から1枚ずつめくれるように開く（各 COMPARE_ROW_REVEAL_MS ずつずらすのは vsmode.js） */
+.vs-table tr.reveal { animation: reveal 0.3s var(--ease-back) both; transform-origin: 50% 0; }
+@keyframes reveal { from { opacity: 0; transform: perspective(400px) rotateX(-70deg); } to { opacity: 1; transform: none; } }
+.vs-table tr.reveal td.win { animation: winCell 0.4s ease-out both; animation-delay: inherit; }
+@keyframes winCell { from { background-color: #fff; } 50% { background-color: #ffd76a; } to { background-color: #ffe9a8; } }
+/* 勝敗の判子: 大きく浮いた所からドンと押される */
+.verdict {
+  font-size: 2.3em; font-weight: bold; color: var(--accent);
+  border: 4px double var(--accent); border-radius: 14px; display: inline-block; padding: 0 16px; margin: 10px 0;
+  background: rgba(255, 250, 240, 0.85);
+  transform: rotate(-6deg);
+  animation: stampIn 0.32s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+@keyframes stampIn {
+  from { transform: rotate(-6deg) scale(2.4); opacity: 0; }
+  70% { transform: rotate(-6deg) scale(0.92); opacity: 1; }
+  to { transform: rotate(-6deg) scale(1); opacity: 1; }
+}
+.verdict.lose { color: var(--rank-b); border-color: var(--rank-b); }
+.verdict.draw { color: var(--rank-a); border-color: var(--rank-a); }
+.total-pop { animation: starPop 0.4s var(--ease-back) both; }
+/* 表をタップしたら演出を飛ばす */
+.no-anim .reveal, .no-anim .reveal td.win, .no-anim .verdict, .no-anim .total-pop { animation: none !important; }
+.tag { display: inline-block; border: 1px solid var(--muted); border-radius: 6px; padding: 0 5px; font-size: 0.75em; color: var(--muted); margin-left: 4px; }
+/* 自動でコピーできなかったときの枠（ui.js の showManualCopy）: うしろを暗くして伝票のカードを中央に */
+.manual-copy-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  padding: calc(12px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  background: rgba(45, 58, 90, 0.38);
+  animation: fadeIn 0.18s ease-out;
+}
+.manual-copy-wrap { width: min(420px, 100%); max-height: 100%; }
+.manual-copy-wrap h2 { font-size: 1.2em; }
+.manual-copy {
+  width: 100%; min-height: 96px; margin-top: 4px;
+  font-family: "Consolas", "Menlo", monospace; font-size: 16px; line-height: 1.4;
+  border: 2px dashed var(--accent); background: #fff; word-break: break-all;
+}
+.manual-copy:focus { outline: 3px solid rgba(224, 83, 61, 0.35); outline-offset: 1px; }
+.help { text-align: left; font-size: 0.85em; color: var(--muted); }
+
+/* トースト */
+.toast {
+  position: fixed;
+  left: 50%;
+  /* 下のボタンの少し上（--hud-bottom-h は main.js の measureHud が入れる。HUD の無い画面では既定の高さ） */
+  bottom: calc(var(--hud-bottom-h, calc(84px + var(--safe-bottom))) + 10px);
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 999px;
+  z-index: 40;
+  pointer-events: none;
+  font-size: 1em;
+  font-weight: bold;
+  box-shadow: 0 4px 12px rgba(45, 58, 90, 0.25);
+}
+.toast.pop { animation: toastPop 0.35s var(--ease-back); }
+@keyframes toastPop { from { transform: translateX(-50%) translateY(14px) scale(0.8); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+
+/* 背の低い画面（スマホの横持ちなど）: タイトルのカードを詰めて、サイコロの道の場所を空ける */
+@media (max-height: 700px) {
+  .title-logo { font-size: 1.85em; }
+  .title-card .btn-col { gap: 8px; margin-top: 8px; }
+  .title-card .btn-col button { min-height: 48px; padding: 6px 12px; }
+  .title-card .sub { margin: 6px 0; }
+}
+/* 設定の行（BGM オン/オフ）。タイトル・一時停止のカードの下に小さく */
+.settings-row { margin-top: 8px; }
+.settings-row button { min-height: 40px; font-size: 0.85em; }
+
+/* 幅の狭いスマホ（375px など）: 札を少し小さくして、上の札を2段までに収める */
+@media (max-width: 420px) {
+  .hud-row2 { font-size: 15px; gap: 5px 6px; }
+  .hud-row1 { font-size: 15px; }
+  .hud-stat { padding: 1px 8px; }
+  .hud-stat b { font-size: 1.25em; }
+  .hud-time { font-size: 1.45em; }
+  .hint { font-size: 0.88em; padding: 5px 10px; }
+}
+
+/*
+ * 横持ちのスマホ（背が低い横長の画面）: 盤面を真ん中に大きく置き、
+ *   上の札（.hud-top）は盤面の左の列、下のボタン（.hud-bottom）は盤面の右の列に縦に並べる。
+ *   main.js の measureHud は .hud の flex-direction が row のとき左右の幅を測って盤面を置く。
+ *   リザルトのカードは右に出し、盤面はその左に置く（main.js の fitBoardAboveCard）
+ */
+/* この条件は js/constants.js の C.SIDE_LAYOUT_MEDIA と同じ文字列にしておく（main.js がリザルトの配置に使う） */
+@media (orientation: landscape) and (max-height: 540px) {
+  :root { --side-layout: 1; }
+  .hud { flex-direction: row; justify-content: space-between; align-items: stretch; }
+  .hud-top {
+    width: var(--side-left-w);
+    padding: calc(8px + var(--safe-top)) 0 calc(8px + var(--safe-bottom)) 8px;
+    display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+  }
+  .hud-row1 { min-height: 0; }
+  .hud-title { white-space: normal; font-size: 0.95em; }
+  .hud-row2 { flex-direction: column; align-items: stretch; margin-top: 0; gap: 6px; font-size: 15px; }
+  .hud-row1 .hud-stat, .hud-row2 .hud-stat { justify-content: space-between; }
+  .hud-clock { width: auto; }
+  .hud-time { font-size: 1.4em; }
+  .hint { margin: 0; max-width: 100%; text-align: left; font-size: 0.82em; padding: 5px 8px; }
+  .hud-bottom {
+    flex-direction: column; justify-content: flex-end; align-items: stretch;
+    width: var(--side-right-w);
+    padding: calc(64px + var(--safe-top)) 8px calc(8px + var(--safe-bottom)) 0; /* 上は ♪ ボタンの下から */
+    gap: 6px;
+  }
+  .hud-bottom button { flex: 0 0 auto; max-width: none; min-height: 44px; font-size: 15px; }
+  .hud-bottom .menu-btn { flex: 0 0 44px; max-width: none; }
+  /* トーストは盤面の上のほうへ（左右の列と重ねない） */
+  .toast { bottom: auto; top: calc(10px + var(--safe-top)); }
+  .toast.pop { animation-name: toastPopTop; }
+  /* リザルト: カードは右、盤面は左。カードの中身も詰める */
+  .screen.at-bottom { align-items: center; justify-content: flex-end; padding-top: calc(64px + var(--safe-top)); padding-bottom: calc(8px + var(--safe-bottom)); }
+  .screen.at-bottom .card { width: min(330px, 50vw); max-height: 100%; padding: 10px 12px; }
+  .screen.at-bottom .card h2 { font-size: 1.15em; margin: 2px 0 4px; }
+  .screen.at-bottom .card p { margin: 4px 0; }
+  .screen.at-bottom .stars { font-size: 1.6em; }
+  .screen.at-bottom .btn-col { margin-top: 8px; gap: 6px; }
+  .screen.at-bottom .btn-row { margin-top: 6px; gap: 6px; }
+  .screen.at-bottom .btn-row button { min-height: 40px; padding: 4px 10px; font-size: 0.9em; }
+  .screen { padding-top: calc(10px + var(--safe-top)); padding-bottom: calc(10px + var(--safe-bottom)); }
+  .screen > .card:not(.title-card) { max-height: 100%; }
+  /* タイトル: 高さ 375px でもカードが画面に収まるよう、ボタンを 2×2 に並べ、題名・余白を詰める */
+  .title-card { width: min(520px, 100%); padding: 8px 14px 10px; }
+  .title-logo { font-size: 1.55em; line-height: 1.15; }
+  .title-card .sub { margin: 2px 0 4px; font-size: 0.85em; }
+  .title-card .btn-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .title-card .btn-col button { min-height: 48px; padding: 4px 8px; font-size: 0.95em; line-height: 1.2; }
+  .title-card .btn-col button.primary { font-size: 1.05em; }
+  .title-card .small-note { margin: 6px 0 0; }
+  .title-card .settings-row { margin-top: 4px; }
+  .title-card .settings-row button { min-height: 36px; padding: 2px 12px; }
+  /* 一時停止: 左の札・右のボタンの列にかぶらないよう、その間にカードを置く。ボタンは 2 列にして背を低く */
+  .screen.over-hud {
+    padding-left: calc(var(--side-left-w) + var(--safe-left) + 8px);
+    padding-right: calc(var(--side-right-w) + var(--safe-right) + 4px);
+  }
+  .pause-card { padding: 10px 12px; }
+  .pause-card h2 { font-size: 1.15em; margin: 2px 0 4px; }
+  .pause-card .sub { margin: 4px 0; }
+  .pause-card .btn-col { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .pause-card .btn-col button { min-height: 44px; padding: 4px 6px; font-size: 0.95em; }
+  .pause-card .btn-col button.primary { grid-column: 1 / -1; }
+  .pause-card .settings-row { margin-top: 6px; }
+}
+/* 横持ちでさらに背が低い（高さ 340px 以下）: 右のボタンを 40px に縮め、上の余白を ♪ ボタンのすぐ下まで詰める */
+@media (orientation: landscape) and (max-height: 340px) {
+  .hud-bottom { padding-top: calc(60px + var(--safe-top)); gap: 5px; padding-bottom: calc(6px + var(--safe-bottom)); }
+  .hud-bottom button { min-height: 40px; font-size: 14px; }
+  .hud-bottom .menu-btn { flex-basis: 40px; font-size: 22px; }
+  .hud-bottom button small { font-size: 0.7em; }
+  .hud-top { gap: 4px; }
+}
+/* それでも縦に入らない高さ（300px 未満。ボタンが5つの「今日の配達」「タイムアタック」で約 290px 要る）: 右のボタンを 2 列にする */
+@media (orientation: landscape) and (max-height: 299px) {
+  :root { --side-right-w: clamp(140px, 24vw, 190px); }
+  .hud-bottom { display: grid; grid-template-columns: 1fr 1fr; align-content: end; }
+  .hud-bottom button { padding: 2px 2px; font-size: 13px; }
+}
+@keyframes toastPopTop { from { transform: translateX(-50%) translateY(-14px) scale(0.8); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+
+/* 動きを減らす設定: 揺れ・弾み・ループする動きを止め、出し入れは短いフェードだけにする */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .card.rise, .big-count.pop { animation: fadeIn 0.15s ease-out !important; }
+  .toast.pop { animation: none !important; }
+  /* 判子・合計は、表の行が開ききってから出す（inline の animation-delay を活かすため shorthand は使わない） */
+  .verdict, .total-pop { animation-name: fadeIn !important; animation-duration: 0.15s !important; animation-fill-mode: both !important; }
+  .verdict { transform: rotate(-6deg); }
+  /* 確認中の受付時間の線は、時間を伝える大事な表示なので残す（ゆっくり縮むだけ） */
+  button.confirming::after { animation-duration: var(--confirm-ms, 3000ms) !important; }
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* 読み上げ専用（画面には出さない） */
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}

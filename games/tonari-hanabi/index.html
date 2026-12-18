@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0d1230">
+  <meta name="format-detection" content="telephone=no">
+  <title>となり町の花火大会</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game" aria-label="ゲーム画面"></canvas>
+  <!-- 部屋コードの入力欄（離れた友達と。online.js が場所を決める） -->
+  <input id="codeInput" hidden type="text" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="16" placeholder="K7Q-M2P" aria-label="部屋コード">
+  <noscript>このゲームを遊ぶには JavaScript を有効にしてください。</noscript>
+  <!-- ES Modules は使わず、順番に読み込む（file:// でも動くように） -->
+  <!-- ルール（画面に触らない） -->
+  <script src="js/constants.js"></script>
+  <script src="js/stages.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/cpu.js"></script>
+  <script src="js/towns.js"></script>
+  <script src="js/practice.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/codes.js"></script>
+  <script src="js/netproto.js"></script>
+  <script src="js/netsession.js"></script>
+  <!-- 操作と音 -->
+  <script src="js/input.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/music.js"></script>
+  <!-- 絵 -->
+  <script src="js/paint.js"></script>
+  <script src="js/people.js"></script>
+  <script src="js/scenery.js"></script>
+  <script src="js/bosses.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/bossview.js"></script>
+  <script src="js/screens.js"></script>
+  <!-- 流れ -->
+  <script src="js/events.js"></script>
+  <script src="js/result.js"></script>
+  <!-- 離れた友達と（PeerJS は、選ばれたときに net.js が読み込む） -->
+  <script src="js/net.js"></script>
+  <script src="js/online.js"></script>
+  <script src="js/netscreens.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

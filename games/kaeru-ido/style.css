@@ -1,0 +1,51 @@
+/* 井の中かえる */
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: #0a1020; color: #fff; touch-action: none; overscroll-behavior: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", sans-serif; font-weight: 700; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#hud { position: fixed; top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); display: flex; gap: 4px; z-index: 2; }
+#hud.off #pause { display: none; }
+#hud button { width: 44px; height: 44px; border: 0; border-radius: 12px; background: rgba(30, 44, 86, .8); color: #fff; font: inherit; font-size: 18px; cursor: pointer; }
+#hud button.dim { opacity: .55; }
+/* 画面の札より前に出して、タイトルでも音を切れるように */
+#hud { z-index: 4; }
+
+#screen { position: fixed; inset: 0; display: none; z-index: 3; align-items: center; justify-content: center; padding: 8px; background: rgba(6, 10, 24, .45); }
+#screen.on { display: flex; }
+.panel { width: min(560px, 100%); max-height: 100%; overflow-y: auto; touch-action: pan-y; padding: 18px; border-radius: 22px; text-align: center;
+  background: rgba(16, 26, 56, .95); border: 2px solid rgba(160, 190, 255, .3); }
+.panel.small { width: min(340px, 100%); }
+h1 { font-size: clamp(30px, 8vw, 46px); letter-spacing: .08em; color: #ffe066; }
+h2 { font-size: clamp(30px, 8vw, 42px); color: #ffe066; margin-bottom: 6px; }
+.lead { font-size: 15px; margin: 4px 0 8px; }
+.note { font-size: 13px; color: #b9c8ee; margin-top: 8px; }
+.new { color: #ffe066; font-size: 18px; }
+
+.btn { font: inherit; color: #fff; background: #2b3f78; border: 0; border-radius: 16px; min-height: 48px; padding: 8px 14px; font-size: 17px; cursor: pointer; }
+.btn small { display: block; font-size: 12px; opacity: .85; }
+.btn.main { background: #1f9a6c; font-size: 21px; min-height: 62px; }
+.btn.vs { background: #a8682e; }
+.btn:active { transform: scale(.97); }
+.btn:focus-visible { outline: 3px solid #ffe066; }
+.modes, .solo, .well, .row { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 10px; }
+.modes .btn, .solo .btn, .row .btn { flex: 1; }
+.solo span { font-size: 14px; color: #b9c8ee; white-space: nowrap; }
+.btn.tab { min-height: 44px; font-size: 15px; opacity: .6; }
+.btn.tab.on { opacity: 1; outline: 2px solid #ffe066; }
+.well label { font-size: 13px; }
+.well input { width: 86px; font: inherit; font-size: 16px; padding: 8px; border-radius: 10px; border: 0; user-select: text; -webkit-user-select: text; }
+.howto { display: flex; gap: 8px; }
+.howto figure { flex: 1; min-width: 0; }
+.howto canvas { width: 100%; aspect-ratio: 170 / 120; border-radius: 12px; display: block; }
+.howto figcaption { font-size: 12px; margin-top: 4px; line-height: 1.35; }
+.panel.small .btn { display: block; width: 100%; margin-top: 10px; }
+.result > .btn.main { width: 100%; margin-top: 12px; }
+.stars { font-size: 34px; color: #ffe066; } .stars i { color: #45527f; font-style: normal; }
+.score { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 15px; margin: 8px 0; } .score b { font-size: 44px; white-space: nowrap; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 16px; }
+td, th { padding: 5px 4px; border-bottom: 1px solid rgba(160, 190, 255, .18); } th { font-size: 13px; color: #b9c8ee; } td { width: 32%; font-size: 20px; }
+
+/* スマホ横・低い画面：説明の絵を省く */
+@media (max-height: 520px) { .howto { display: none; } .panel { padding: 10px 14px; } .btn.main { min-height: 50px; } }

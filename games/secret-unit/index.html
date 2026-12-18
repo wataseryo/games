@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#141a2e">
+  <meta name="format-detection" content="telephone=no">
+  <title>名無し班の任務ファイル</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" data-state="TITLE">
+    <!-- 上部帯: 任務・段・怪しまれ度・点数 -->
+    <header id="hud" class="hud">
+      <div class="hud-left"><span id="hudMission">任務 1</span><span id="hudNo">No.0000</span></div>
+      <div id="hudSteps" class="hud-steps"></div>
+      <div class="hud-right">
+        <span id="hudEyes" class="eyes" aria-label="怪しまれ度"><i></i><i></i><i></i></span>
+        <span id="hudScore" class="score">0点</span>
+      </div>
+    </header>
+    <div id="timerBar" class="timer-bar"><div id="timerFill" class="timer-fill"></div></div>
+
+    <!-- 人の列・写真・地図は Canvas -->
+    <div id="sceneWrap" class="scene-wrap"><canvas id="scene" aria-label="場面"></canvas></div>
+
+    <!-- 質問・暗号・手がかり・報告書・物語などは DOM -->
+    <main id="panel" class="panel"></main>
+
+    <!-- 右上のボタン -->
+    <div class="corner">
+      <button id="pauseBtn" class="corner-btn pause-btn" type="button" aria-label="一時停止">II</button>
+      <button id="muteBtn" class="corner-btn" type="button" aria-label="音のオンオフ" aria-pressed="false">音</button>
+    </div>
+
+    <!-- 一時停止 -->
+    <div id="overlay" class="overlay hidden">
+      <div class="overlay-box">
+        <p class="overlay-title">一時停止中</p>
+        <button class="btn big primary" data-act="resume">再開</button>
+        <button class="btn" data-act="toTitle">タイトルへ</button>
+      </div>
+    </div>
+  </div>
+
+  <noscript>このゲームを遊ぶには JavaScript を有効にしてください。</noscript>
+
+  <!-- ES Modules は使わず順に読み込む（file:// でも動くように）。グローバルは window.NN だけ -->
+  <!-- 生成・データ（DOM を触らない。tests/run-tests.js からも読む） -->
+  <script src="js/config.js"></script>
+  <script src="js/rng.js"></script>
+  <script src="js/kana.js"></script>
+  <script src="js/people.js"></script>
+  <script src="js/gen-contact.js"></script>
+  <script src="js/gen-cipher.js"></script>
+  <script src="js/gen-stakeout.js"></script>
+  <script src="js/gen-disguise.js"></script>
+  <script src="js/gen-interview.js"></script>
+  <script src="js/mission.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/progress.js"></script>
+  <script src="js/share.js"></script>
+  <!-- 音と絵 -->
+  <script src="js/audio.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/render-disguise.js"></script>
+  <script src="js/render-interview.js"></script>
+  <!-- 流れと画面 -->
+  <script src="js/app.js"></script>
+  <script src="js/scene-title.js"></script>
+  <script src="js/scene-story.js"></script>
+  <script src="js/scene-stakeout.js"></script>
+  <script src="js/scene-cipher.js"></script>
+  <script src="js/scene-contact.js"></script>
+  <script src="js/scene-disguise.js"></script>
+  <script src="js/scene-interview.js"></script>
+  <script src="js/scene-debrief.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

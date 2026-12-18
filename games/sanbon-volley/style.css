@@ -1,0 +1,48 @@
+/* 長さは em。#ui の font-size を main.js が「論理1px × 10」に合わせる */
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: #17324a; position: fixed; inset: 0; touch-action: none; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", sans-serif; }
+#stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; touch-action: none; }
+#game { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.hidden { display: none !important; }
+button { font: inherit; font-weight: 700; border: 0; cursor: pointer; touch-action: manipulation; color: inherit; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+#hud { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 30em; pointer-events: none; }
+#hud button { position: absolute; top: .4em; width: 2.9em; height: 2.9em; min-width: 40px; min-height: 40px; border-radius: 50%; background: rgba(255,255,255,.22); color: #fff; pointer-events: auto; }
+#pauseBtn { left: 0; } #muteBtn { right: 0; }
+#muteBtn.off { text-decoration: line-through; opacity: .6; }
+
+#ui { position: absolute; inset: 0; pointer-events: none; }
+.screen { position: absolute; inset: 0; pointer-events: auto; color: #fff; background: rgba(14, 34, 52, .86); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5em; }
+.screen h1 { font-size: 5.4em; letter-spacing: .04em; line-height: 1.1; text-shadow: 0 .06em 0 #b4530a; color: #ffd35c; }
+.screen h2 { font-size: 4.2em; line-height: 1.15; }
+.sub { font-size: 1.8em; opacity: .9; text-align: center; }
+.row { display: flex; gap: 1.4em; align-items: center; justify-content: center; }
+.big { font-size: 2.4em; padding: .55em .9em; border-radius: .6em; background: #ff8a2b; color: #fff; box-shadow: 0 .18em 0 #b4530a; min-width: 8em; }
+.big.green { background: #25b36b; box-shadow: 0 .18em 0 #0d6e3e; }
+.big.blue { background: #3487d6; box-shadow: 0 .18em 0 #1c5590; }
+.big.plain { background: #e9eef2; color: #24445f; box-shadow: 0 .18em 0 #9fb2c1; }
+.big:active { transform: translateY(.1em); }
+.big:disabled { opacity: .45; }
+.opt { font-size: 1.7em; display: flex; align-items: center; gap: .4em; }
+.opt > span { opacity: .85; margin-right: .2em; }
+.opt button, .small { padding: .4em .75em; border-radius: .5em; background: rgba(255,255,255,.16); color: #fff; min-height: 2.2em; }
+.opt button.on { background: #ffd35c; color: #24445f; }
+.small { font-size: 1.7em; }
+.cards { display: flex; gap: 1.4em; }
+.card { width: 23em; background: rgba(255,255,255,.1); border-radius: 1.2em; padding: .8em; text-align: center; }
+.card svg { width: 100%; height: 7.4em; display: block; }
+.card b { font-size: 1.6em; display: block; }
+table { border-collapse: collapse; font-size: 1.9em; }
+td, th { padding: .18em 1.1em; text-align: center; }
+th { color: #ffd35c; font-weight: 700; }
+td:first-child { opacity: .8; text-align: left; }
+
+/* スマホ：指で押しやすい大きさに */
+.touch .opt button, .touch .small { min-height: 40px; min-width: 48px; font-size: 1.1em; }
+.touch .small { font-size: 2em; }
+.touch .big { min-height: 48px; }
+.touch .screen h1 { font-size: 4.4em; }
+.touch .card svg { height: 5.6em; }

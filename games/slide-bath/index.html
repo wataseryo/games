@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#cfe9f0">
+  <title>すべって湯ぶね</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 盤面とコマは Canvas、文字とボタンは HTML で重ねる -->
+  <canvas id="game" aria-label="ゲーム画面"></canvas>
+
+  <!-- プレイ中の情報（スマホ縦は上の帯、PC横は右パネルの上） -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-stage"><span id="hudNo" class="hud-no"></span> <span id="hudName" class="hud-name"></span></div>
+    <div class="hud-moves"><span id="hudMoves"></span> <span id="hudStars" class="hud-stars"></span></div>
+    <div id="hudMsg" class="hud-msg" aria-live="polite"></div>
+  </div>
+
+  <!-- プレイ中のボタン（スマホ縦は下の帯で親指の届く位置、PC横は右パネルに縦並び） -->
+  <div id="bottomBar" class="bottom-bar hidden">
+    <button id="undoBtn" class="btn" type="button" data-action="undo">戻す</button>
+    <button id="hintBtn" class="btn" type="button" data-action="hint">ヒント</button>
+    <button class="btn" type="button" data-action="restart">やり直し</button>
+    <button class="btn menu-btn" type="button" data-action="pause" aria-label="メニュー">≡</button>
+    <dl class="keys">
+      <dt>矢印 / WASD</dt><dd>滑らす</dd>
+      <dt>Space / Tab</dt><dd>コマ切替</dd>
+      <dt>1〜4</dt><dd>コマを選ぶ</dd>
+      <dt>Z / Backspace</dt><dd>1手戻す</dd>
+      <dt>R</dt><dd>やり直し</dd>
+      <dt>H</dt><dd>ヒント</dd>
+      <dt>Esc / P</dt><dd>ポーズ</dd>
+      <dt>M</dt><dd>音</dd>
+    </dl>
+  </div>
+
+  <div id="screen" class="screen"></div>
+
+  <button id="muteBtn" class="mute-btn" type="button" data-action="mute" aria-pressed="false">音 ON</button>
+
+  <noscript>このゲームを遊ぶには JavaScript を有効にしてください。</noscript>
+
+  <!-- file:// でも動くよう、ES Modules ではなく普通の script で順に読む -->
+  <script src="js/core.js"></script>
+  <script src="js/stages.js"></script>
+  <script src="js/stages-gen.js"></script>
+  <script src="js/daily.js"></script>
+  <script src="js/progress.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

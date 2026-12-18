@@ -1,0 +1,51 @@
+/* 長さは em。#ui の font-size を main.js が「論理1px × 10」に合わせる */
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: #2a2018; position: fixed; inset: 0; touch-action: none; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  font-family: "BIZ UDPGothic", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif; }
+#stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; touch-action: none; }
+#game, #over { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.playing #over { cursor: none; }
+.hidden { display: none !important; }
+button { font: inherit; font-weight: 800; border: 0; cursor: pointer; touch-action: manipulation; color: inherit; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+#hud { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 24em; min-width: 268px; pointer-events: none; }
+#hud button { position: absolute; top: .35em; width: 2.9em; height: 2.9em; min-width: 40px; min-height: 40px; border-radius: 50%; background: rgba(16, 14, 26, .55); color: #fff; pointer-events: auto; }
+#pauseBtn { left: 0; } #muteBtn { right: 0; }
+.solo #hud { left: auto; right: .6em; transform: none; width: 6.6em; min-width: 90px; }
+#muteBtn.off { text-decoration: line-through; opacity: .6; }
+
+#ui { position: absolute; inset: 0; pointer-events: none; }
+.screen { position: absolute; inset: 0; pointer-events: auto; color: #fff; background: linear-gradient(rgba(24, 14, 10, .62), rgba(24, 14, 10, .35) 45%, rgba(24, 14, 10, .72)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.3em; text-align: center; }
+.screen h1 { font-size: 6.4em; line-height: 1.1; letter-spacing: .03em; color: #fff; text-shadow: 0 .05em 0 #d4580a, 0 .09em .02em rgba(60, 20, 0, .7); }
+.screen h2 { font-size: 4.6em; line-height: 1.15; text-shadow: 0 .05em .1em rgba(0, 0, 0, .6); }
+.screen.result { background: rgba(24, 14, 10, .72); }
+.screen h2.win { color: #ffd84a; }
+.row { display: flex; gap: 1.2em; align-items: center; justify-content: center; }
+.big { font-size: 2.3em; padding: .5em .9em; border-radius: .6em; background: #f47a20; color: #fff; box-shadow: 0 .18em 0 #a14706; min-width: 7.4em; line-height: 1.15; }
+.big small { display: block; font-size: .72em; opacity: .95; }
+.big.soft { background: #d9873f; box-shadow: 0 .18em 0 #8f4f16; }
+.big.green { background: #23a05f; box-shadow: 0 .18em 0 #0d6036; }
+.big.blue { background: #2f7fd0; box-shadow: 0 .18em 0 #184f88; }
+.big.plain { background: #efe9dc; color: #4a3626; box-shadow: 0 .18em 0 #a89a80; }
+.big:active { transform: translateY(.1em); }
+.big:disabled { opacity: .45; }
+.opt { font-size: 1.6em; display: flex; align-items: center; gap: .35em; }
+.opt > span { margin-right: .2em; text-shadow: 0 1px 3px #000; }
+.opt button { padding: .4em .7em; border-radius: .5em; background: rgba(20, 12, 8, .6); color: #fff; min-height: 2.2em; }
+.opt button.on { background: #ffd84a; color: #4a3014; }
+.help { font-size: 1.75em; line-height: 1.6; background: rgba(20, 12, 8, .55); padding: .5em 1.2em; border-radius: .8em; text-align: left; }
+.help b { display: inline-block; min-width: 3.4em; color: #ffd84a; }
+.keys { font-size: 1.45em; line-height: 1.5; text-shadow: 0 1px 3px #000; }
+.score { font-size: 5em; font-weight: 900; }
+table { border-collapse: collapse; font-size: 2em; background: rgba(20, 12, 8, .55); border-radius: .5em; }
+td, th { padding: .2em 1.1em; text-align: center; }
+th { color: #ffd84a; }
+td:first-child { text-align: left; }
+
+/* スマホ：指で押しやすい大きさに */
+.touch .opt button { min-height: 40px; min-width: 46px; font-size: 1.05em; }
+.touch .big { min-height: 48px; }
+.touch .screen h1 { font-size: 5.2em; }
+.touch .screen { gap: 1em; }
