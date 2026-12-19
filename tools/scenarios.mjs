@@ -1,0 +1,129 @@
+/*
+ * ゲームごとの「ここまで遊んでから撮る」手順。
+ *
+ * thumbs.mjs は開いて待つだけなので、タイトル画面しか撮れない。こちらは
+ * 実際にボタンを押してゲームを始め、少し遊んだ場面を1枚だけ撮る。
+ *
+ * 書ける手順:
+ *   { text: '文字' }          その文字を含むボタンを押す（nth: 2つ目以降、force: 重なりを無視）
+ *   { click: 'CSSセレクタ' }  要素を押す（nth も使える）
+ *   { at: [x, y] }            その座標を押す（canvas に描かれたボタン用。ビューポート基準）
+ *   { key: 'KeyW' }           キーを1回（times: 連打、gap: 連打の間隔ms）
+ *   { hold: 'KeyW', ms: 800 } キーを押しっぱなし
+ *   { move: [x, y] }          マウスを動かす（一人称視点で見まわす）
+ *   { wait: 1200 } / 1200     待つ(ms)
+ *   { shot: '名前' }          その場を撮る
+ *   { dump: true }            いま押せるボタンの一覧と座標を出す（手順を作るときの調査用）
+ *
+ * viewport: [幅, 高さ] を書くと、その大きさの画面で動かして 1280x720 に引き伸ばす。
+ * 縦長・盤面中心のゲームは、せまい画面のほうが中身が大きく写る。
+ *
+ * 待ち時間が長いのは、ヘッドレスのブラウザでは 3D の描画がゆっくりで、
+ * カウントダウンや演出が実時間どおりには進まないため。
+ *
+ * そのため 3D の2本（hako-soccer / ushimitsu-unso）は、撮れる場面が走るたびに
+ * 変わります。壁を向いていたり まっ暗だったりしたら、撮り直してください。
+ */
+export const SCENARIOS = {
+  /* ころころダイス便: ステージ1を開いて1手転がす */
+  'dice-delivery': { boot: 3000, viewport: [860, 484], steps: [
+    { text: 'ステージ', wait: 1500 },
+    { at: [279, 159], wait: 2500 },        /* ステージ1 */
+    { key: 'ArrowRight' }, { wait: 1200 },
+    { shot: 'play' },
+  ]},
+
+  /* ハコサッカー: 開始のカウントダウンが終わるのを待ち、ボールへ走り寄る */
+  'hako-soccer': { boot: 3000, steps: [
+    { text: 'ひとりで', wait: 20000 },
+    { hold: 'KeyW', ms: 3000 }, { hold: 'KeyW', ms: 3000 },
+    { hold: 'KeyW', ms: 3000 }, { hold: 'KeyW', ms: 3000 },
+    { shot: 'play' },
+  ]},
+
+  /* まんまえバレー: 「ひとりで ふつう」。手前の自分の手とコートが入る */
+  'manmae-volley': { boot: 3000, steps: [
+    { click: 'button.big', nth: 1, force: true, wait: 4000 },
+    { shot: 'play' },
+  ]},
+
+  /* 三本でかえせ！: ラリーが始まったところ */
+  'sanbon-volley': { boot: 3000, steps: [
+    { text: 'ひとりで', wait: 2500 }, { wait: 2000 },
+    { shot: 'play' },
+  ]},
+
+  /* ぶつかりコマ相撲: ひとりで → 強さ → コマを決めて、取組の最中 */
+  'koma-sumo': { boot: 3000, steps: [
+    { text: 'ひとりで', wait: 2500 }, { text: 'ふつう', wait: 2500 },
+    { text: '決定', wait: 6000 }, { wait: 2500 },
+    { key: 'Space' }, { wait: 1200 }, { wait: 2500 },
+    { shot: 'play' },
+  ]},
+
+  /* 井の中かえる: CPUと協力。ロープでつながった2匹が井戸にいる場面 */
+  'kaeru-ido': { boot: 3000, steps: [
+    { text: '協力', nth: 1, wait: 3000 },
+    { shot: 'play' },
+  ]},
+
+  /* はじけ鳳仙花: Enterで「とことん」、Pで初回の遊び方を終わらせ、何房か置いて盤を埋める */
+  'hajike-hosenka': { boot: 3500, steps: [
+    { key: 'Enter', wait: 2500 },
+    { key: 'KeyP', wait: 2500 },
+    { key: 'ArrowLeft', times: 2 }, { key: 'Space' }, { wait: 700 },
+    { key: 'ArrowRight', times: 3 }, { key: 'Space' }, { wait: 700 },
+    { key: 'ArrowRight' }, { key: 'Space' }, { wait: 700 },
+    { key: 'ArrowLeft', times: 4 }, { key: 'Space' }, { wait: 900 },
+    { key: 'ArrowRight', times: 2 }, { key: 'Space' }, { wait: 800 },
+    { key: 'ArrowLeft', times: 2 }, { key: 'Space' }, { wait: 800 },
+    { key: 'ArrowRight', times: 4 }, { key: 'Space' }, { wait: 800 },
+    { key: 'ArrowLeft' }, { key: 'Space' }, { wait: 1500 },
+    { shot: 'play' },
+  ]},
+
+  /* すべって湯ぶね: ステージ1-1で、アヒルを1つ滑らせたところ */
+  'slide-bath': { boot: 3000, viewport: [860, 484], steps: [
+    { text: 'はじめる', wait: 2500 },
+    { key: 'ArrowRight' }, { wait: 1200 },
+    { shot: 'play' },
+  ]},
+
+  /* となり町の花火大会: ひとりで → 花火めぐり → 1つめの町。筒に玉を込めて打ち上げる */
+  'tonari-hanabi': { boot: 3500, steps: [
+    { at: [340, 455], wait: 2500 },        /* ひとりで */
+    { at: [640, 207], wait: 3000 },        /* 花火めぐり */
+    { at: [194, 296], wait: 6000 },        /* 1 朝市の町 */
+    { key: 'KeyA', gap: 400, times: 3 }, { key: 'KeyS', gap: 400, times: 3 },
+    { key: 'KeyD', gap: 400, times: 3 }, { key: 'KeyF', gap: 400, times: 3 },
+    { key: 'KeyA', gap: 400, times: 4 }, { key: 'KeyS', gap: 400, times: 4 },
+    { key: 'KeyD', gap: 400, times: 4 }, { key: 'KeyF', gap: 400, times: 4 },
+    { key: 'KeyA', gap: 350, times: 6 }, { key: 'KeyS', gap: 350, times: 6 },
+    { key: 'KeyD', gap: 350, times: 6 }, { wait: 800 },
+    { shot: 'play' },
+  ]},
+
+  /* 丑三つ運送: 物語を飛ばして屋敷へ。まっ暗なので、明るい障子の部屋まで歩く */
+  'ushimitsu-unso': { boot: 3000, steps: [
+    { text: '屋敷に入る', wait: 4000 }, { text: 'とばす', wait: 5000 },
+    { text: 'はじめる', wait: 7000 },
+    { hold: 'KeyW', ms: 3000 },
+    { move: [900, 360], steps: 20 }, { hold: 'KeyW', ms: 3000 },
+    { move: [380, 360], steps: 20 }, { hold: 'KeyW', ms: 3000 },
+    { move: [900, 360], steps: 20 }, { hold: 'KeyW', ms: 3000 },
+    { hold: 'KeyW', ms: 3000 },
+    { move: [380, 360], steps: 20 }, { hold: 'KeyW', ms: 3000 },
+    { shot: 'play' },
+  ]},
+
+  /* 名無し班の任務ファイル: 縦長の画面なので、せまいビューポートで撮って引き伸ばす。
+     導入を飛ばし、第1章の任務を開いて「張り込み」の場面 */
+  'secret-unit': { boot: 3000, viewport: [640, 360], steps: [
+    { text: 'とばす', wait: 2500 }, { text: 'この名にする', wait: 3000 },
+    { at: [400, 310] }, { wait: 1200 }, { at: [400, 310] }, { wait: 1200 },
+    { at: [400, 310] }, { wait: 1200 }, { at: [400, 310] }, { wait: 2500 },
+    { text: '赤いランプ', wait: 4000 },
+    { at: [400, 310] }, { wait: 2500 },
+    { shot: 'play' },
+  ]},
+};
