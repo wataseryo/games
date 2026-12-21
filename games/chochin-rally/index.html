@@ -1381,6 +1381,11 @@ const ONLINE_ENABLED=true;
 // 版 4＝items.md 15章（ルーレット中のちょうちんは割れるだけ・use に b＝うしろ投げ）／版 7＝courses3.md 段階A（ふろしき飛び・6本目 てんぐ山。通信の中身は変えていない）／版 8＝段階I（アイテム 19→25種。use の it に新しい6種。通信の形は同じ）／版 9＝段階C（早瀬・7本目 もみじ川。通信の中身は変えていない）／版 10＝courses4.md 段階F（こおり池・ふか雪・9本目 ゆきんこ里。通信の中身は変えていない）／版 13＝段階J（ふたまた小路・ふきながし風・12本目 ささのは竹林。通信の中身は変えていない）／版 14＝段階K（しおの道・ひぐれ・13本目 しおさい港。通信の中身は変えていない）
 // 版 18＝経緯43（レース中の同期 st・snap・ev・use・bonk・hio・trail・fin・away・left・freeze・resume・result）
 const NET_VERSION=18,PEERJS_URL='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',PEERJS_SRI='sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR',PEERJS_TIMEOUT=10;
+// 中継（TURN）：Metered の Open Relay（無料の 500MB プラン・カード登録なし。経緯44 でユーザーが許可）。
+// このキーで できるのは「中継の合言葉をもらう」ことだけ。公開ページから見えてしまうので、悪用されたら Metered の管理画面で作り直して入れかえる。
+// 取れないとき（上限・回線）は STUN だけで つなぐ（直接つながる組み合わせなら そのまま遊べる）。
+const TURN_CRED_URL='https://chochin-rally.metered.live/api/v1/turn/credentials?apiKey=90c081cef198828f2a1f2bfd4464023c53ce',TURN_FETCH_TIMEOUT_MS=4000,
+ ICE_FALLBACK=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.relay.metered.ca:80'}];
 // PeerJS の ID の接頭辞（公開サーバーは世界中で ID を共有するので、他のアプリとぶつからないように）・部屋コードの長さ（ランダム5＋チェック1）・
 // 使う文字（Crockford Base32。I L O U なし）・チェック文字の種・ID が使用中のときに作り直す回数
 const PEER_PREFIX='lantern-rally-v1-',ROOM_CODE_LEN=6,ROOM_ALPHA='0123456789ABCDEFGHJKMNPQRSTVWXYZ',ROOM_CHECK_SALT='LRROOM',ROOM_ID_RETRY=3;
@@ -9597,7 +9602,7 @@ $('title').addEventListener('pointerdown',()=>{initAudio();if(AC&&!mOn){AC.resum
 /* ---------- オンライン：通信（net） ----------
    design.md 4・6〜10章の「土台」：部屋コード・接続（ホストが全員とつながる星形）・送受信と受け取り口の検証・時計合わせ。
    通信の運び役（トランスポート）は2種類を差し替えられる（どちらも同じ形）：
-     ・PeerJS 版（本番）… オンラインのボタンを押したときだけ CDN から読み込む（loadPeerLib）。サーバー・ICE は PeerJS の既定のまま
+     ・PeerJS 版（本番）… オンラインのボタンを押したときだけ CDN から読み込む（loadPeerLib）。シグナリングは PeerJS の既定、ICE は Metered の中継（fetchIceServers、経緯44）
      ・?net=local 版 … BroadcastChannel で同じブラウザのウィンドウどうしをつなぐ（ネット不要。テスト用。画面に説明は出さない）
    トランスポートの形：tp.open(id|null) → ev.ready() / ev.error(種類) / ev.incoming(link)（ホストに来た新しい接続）
                        tp.connect(id) → link、tp.reconnect()（シグナリングだけ切れたとき）、tp.destroy(silent)
@@ -9658,6 +9663,14 @@ function peerLibDone(){clearTimeout(peerLib.timer);const w=peerLib.wait;peerLib.
 
 /* PeerJS のエラーの種類 → 案内の種類（design.md 9.2） */
 const PEER_ERR={'browser-incompatible':'incompatible','peer-unavailable':'notfound','unavailable-id':'idtaken',network:'server','server-error':'server','socket-error':'server','socket-closed':'server','ssl-unavailable':'server'};
+/* 中継の合言葉（iceServers）を Metered からもらう。1回もらえたら そのページの間は使い回す。
+   待つのは TURN_FETCH_TIMEOUT_MS まで。だめなら ICE_FALLBACK（STUN だけ）で進める */
+let iceCache=null;
+function fetchIceServers(cb){if(iceCache)return cb(iceCache);let done=false;
+ const fin=list=>{if(done)return;done=true;if(list)iceCache=list;cb(list||ICE_FALLBACK)};
+ const timer=setTimeout(()=>fin(null),TURN_FETCH_TIMEOUT_MS);
+ try{fetch(TURN_CRED_URL).then(r=>r.ok?r.json():null).then(j=>{clearTimeout(timer);fin(Array.isArray(j)&&j.length?j:null)}).catch(()=>{clearTimeout(timer);fin(null)})}
+ catch(e){clearTimeout(timer);fin(null)}}
 /* トランスポート（PeerJS 版）。DataConnection は1本、文字列（JSON）をそのまま送る（serialization:'raw'。長さを先に確かめられるように） */
 function peerTransport(ev,Peer){let peer=null,dead=false;
  const wrap=conn=>{const L={open:false,closed:false,
@@ -9670,11 +9683,12 @@ function peerTransport(ev,Peer){let peer=null,dead=false;
   conn.on('data',d=>{markOpen();if(L.open&&!L.closed&&L.ondata)L.ondata(d)});
   conn.on('close',()=>L.fireClose());conn.on('error',()=>L.fireClose());return L};
  return{
-  open(id){try{peer=id?new Peer(id,{debug:0}):new Peer({debug:0})}catch(e){setTimeout(()=>ev.error('incompatible'),0);return}
+  open(id){fetchIceServers(ice=>{if(dead)return;const opt={debug:0,config:{iceServers:ice}};
+   try{peer=id?new Peer(id,opt):new Peer(opt)}catch(e){setTimeout(()=>ev.error('incompatible'),0);return}
    peer.on('open',()=>{if(!dead)ev.ready()});
    peer.on('connection',c=>{if(dead){try{c.close()}catch(e){}return}ev.incoming(wrap(c))});
    peer.on('error',e=>{if(!dead)ev.error(PEER_ERR[e&&e.type]||'server')});
-   peer.on('disconnected',()=>{if(!dead&&ev.signalLost)ev.signalLost()})},
+   peer.on('disconnected',()=>{if(!dead&&ev.signalLost)ev.signalLost()})})},
   connect(id){let c=null;try{c=peer&&peer.connect(id,{reliable:true,serialization:'raw'})}catch(e){}return c?wrap(c):null},
   reconnect(){try{if(peer&&!dead&&peer.disconnected&&!peer.destroyed)peer.reconnect()}catch(e){}},
   destroy(){if(dead)return;dead=true;try{if(peer)peer.destroy()}catch(e){}}}}
