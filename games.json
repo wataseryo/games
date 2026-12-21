@@ -194,5 +194,18 @@
     "id": "secret-unit",
     "type": "bundled",
     "play": "games/secret-unit/"
+  },
+  {
+    "title": "月見島リゾート",
+    "description": "さびれた島の支配人になり、遊技場の5つの遊び（スロット・ブラックジャック・ハイ＆ロー・ルーレット・ポーカー）でコインをふやして、島をリゾートに育てる3Dゲーム。コインはゲームの中だけのもの。",
+    "players": "1人",
+    "online": false,
+    "controls": "マウス（押す・ドラッグで見まわす・ホイールで近づく）、遊技台では Space / Enter も使える、M で音を消す",
+    "mobile": "パソコン向け",
+    "tags": ["カジノ", "街づくり", "3D"],
+    "playtime": "10分〜",
+    "id": "tsukimi-casino",
+    "type": "bundled",
+    "play": "games/tsukimi-casino/"
   }
 ]
