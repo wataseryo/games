@@ -194,5 +194,18 @@
     "id": "secret-unit",
     "type": "bundled",
     "play": "games/secret-unit/"
+  },
+  {
+    "title": "いろかど",
+    "description": "21個のピースを、自分の色の角どうしだけでつないで置いていく陣取り。最後に残ったマスが少ない人の勝ち。CPU とも遊べます。",
+    "players": "1〜4人（同じパソコンで交代、CPU あり）",
+    "online": false,
+    "controls": "マウス（クリックで置く、ホイール・右クリック・Rで回転、中クリック・Fで反転、Ctrl+Zで1手もどす）",
+    "mobile": "パソコン向け（タッチ操作もあり）",
+    "tags": ["ボードゲーム", "頭脳", "CPU対戦", "2D"],
+    "playtime": "10分〜",
+    "id": "iro-kado",
+    "type": "bundled",
+    "play": "games/iro-kado/"
   }
 ]

@@ -1,0 +1,168 @@
+/* いろかど：画面まわり（盤そのものは Canvas に描く） */
+:root {
+  --bg: #F4F5F7;
+  --ink: #2A2F36;
+  --ink-soft: #6B7380;
+  --line: #E3E6EA;
+  --c0: #2F6FDB; /* あお */
+  --c1: #F2B400; /* きいろ */
+  --c2: #E0483E; /* あか */
+  --c3: #1E9E74; /* みどり */
+  --accent: #2A2F36;
+  --radius: 10px;
+  --font: system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--ink); font-family: var(--font);
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.hidden { display: none !important; }
+
+button {
+  font: inherit; color: var(--ink); background: #fff;
+  border: 1px solid #D5D9DF; border-radius: 8px;
+  padding: 8px 16px; cursor: pointer; min-height: 40px;
+  transition: background .12s, border-color .12s, transform .06s;
+}
+button:hover { background: #F7F8FA; border-color: #BFC5CD; }
+button:active { transform: translateY(1px); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.primary:hover { background: #3B424B; }
+button.big { font-size: 18px; padding: 12px 28px; min-height: 52px; }
+button.link { background: none; border: none; color: var(--ink-soft); text-decoration: underline; min-height: 32px; }
+input[type=text] {
+  font: inherit; padding: 6px 10px; border: 1px solid #D5D9DF; border-radius: 6px; width: 9em; background: #fff;
+  -webkit-user-select: text; user-select: text;
+}
+
+/* ===== 画面の重ね ===== */
+.screen {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--bg); overflow: auto; padding: 16px;
+}
+.screen.dim { background: rgba(244, 245, 247, .72); }
+#screen-howto, #screen-notes { background: rgba(244, 245, 247, .85); }
+#screen-result { background: transparent; pointer-events: none; }
+#screen-result .card { pointer-events: auto; }
+.card {
+  background: #fff; border-radius: 14px; padding: 24px 28px;
+  box-shadow: 0 10px 40px rgba(30, 40, 60, .12);
+  max-width: 96vw; max-height: 94vh; overflow: auto;
+}
+.card h2 { margin: 0 0 16px; font-size: 22px; font-weight: 600; letter-spacing: .04em; }
+.buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+.small-note { color: var(--ink-soft); font-size: 13px; text-align: center; }
+
+/* ===== タイトル ===== */
+.title-box { text-align: center; }
+.logo { font-size: 64px; font-weight: 600; letter-spacing: .2em; margin: 0 0 18px; padding-left: .2em; }
+.logo-mark { position: relative; width: 72px; height: 72px; margin: 0 auto 36px; }
+.logo-mark i { position: absolute; width: 18px; height: 18px; border-radius: 2px; opacity: .88; }
+.logo-mark i.c0 { left: 0; top: 0; background: var(--c0); }
+.logo-mark i.c1 { left: 18px; top: 18px; background: var(--c1); }
+.logo-mark i.c2 { left: 36px; top: 36px; background: var(--c2); }
+.logo-mark i.c3 { left: 54px; top: 54px; background: var(--c3); }
+/* タイトルの4つの四角は、角から角へ順に置かれていく（1回だけ） */
+#screen-title:not(.hidden) .logo-mark i { animation: tilein .32s cubic-bezier(.3, 1.4, .5, 1) both; }
+.logo-mark i.c1 { animation-delay: .1s !important; }
+.logo-mark i.c2 { animation-delay: .2s !important; }
+.logo-mark i.c3 { animation-delay: .3s !important; }
+@keyframes tilein { 0% { transform: scale(1.25); opacity: 0; } 100% { transform: scale(1); opacity: .88; } }
+.menu-col { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.menu-col .big { min-width: 260px; }
+
+/* ===== 席の設定 ===== */
+.setup-card { width: 640px; }
+.row { display: flex; align-items: center; gap: 12px; margin: 10px 0; flex-wrap: wrap; }
+.row .label { width: 7em; color: var(--ink-soft); font-size: 14px; }
+.seg { display: inline-flex; border: 1px solid #D5D9DF; border-radius: 8px; overflow: hidden; }
+.seg button { border: none; border-radius: 0; min-height: 36px; padding: 6px 14px; }
+.seg button + button { border-left: 1px solid #D5D9DF; }
+.seg button.on { background: var(--accent); color: #fff; }
+.big-seg button { font-size: 18px; padding: 8px 22px; min-height: 46px; }
+.player-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.player-row.obstacle { opacity: .5; }
+.swatches { display: inline-flex; gap: 3px; width: 46px; }
+.swatch { width: 20px; height: 20px; border-radius: 3px; display: inline-block; opacity: .88; }
+.swatch.c0 { background: var(--c0); } .swatch.c1 { background: var(--c1); }
+.swatch.c2 { background: var(--c2); } .swatch.c3 { background: var(--c3); }
+
+/* ===== あそびかた ===== */
+.howto-card { width: 560px; }
+.howto-list { list-style: none; padding: 0; margin: 0; }
+.howto-list li { display: flex; align-items: center; gap: 18px; padding: 10px 0; border-top: 1px solid var(--line); }
+.howto-list li:first-child { border-top: none; }
+.howto-list p { margin: 0; font-size: 16px; line-height: 1.5; }
+.mini { display: grid; gap: 0; border: 1px solid #C9CED5; background: #fff; flex: none; }
+.mini span { width: 18px; height: 18px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1; }
+.mini span.c0 { background: rgba(47, 111, 219, .85); } .mini span.c1 { background: rgba(242, 180, 0, .85); }
+.mini span.c2 { background: rgba(224, 72, 62, .85); } .mini span.c3 { background: rgba(30, 158, 116, .85); }
+.mini span.ok { color: var(--c0); font-weight: 700; } .mini span.ng { color: #D33; font-weight: 700; }
+.mini span.star { color: rgba(47, 111, 219, .6); }
+
+/* ===== 称号ノート ===== */
+.notes-card { width: 640px; }
+#notes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.note { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.note b { display: block; font-size: 16px; margin-bottom: 2px; }
+.note span { font-size: 12px; color: var(--ink-soft); }
+.note.locked b { color: #B5BBC4; }
+
+/* ===== 結果 ===== */
+/* 盤の上でも読めるよう、結果カードは不透明の白＋細い枠＋はっきりした影 */
+.result-card { background: #fff; border: 1px solid #E3E6EA; box-shadow: 0 12px 48px rgba(30, 40, 60, .22); width: 620px; }
+#result-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+#result-table th { font-weight: 500; color: var(--ink-soft); font-size: 12px; text-align: right; padding: 4px 8px; }
+#result-table td { padding: 8px; text-align: right; border-top: 1px solid var(--line); }
+#result-table td.name, #result-table th.name { text-align: left; }
+#result-table td.rank { text-align: left; width: 4.5em; font-weight: 600; white-space: nowrap; }
+#result-table td.total { font-weight: 700; font-size: 18px; }
+#result-table tr.obstacle td { opacity: .45; }
+#result-table tr.first td { background: rgba(242, 180, 0, .08); }
+.win-mark { color: #E0A800; margin-left: 2px; display: inline-block; animation: pop .45s cubic-bezier(.3, 1.6, .5, 1) .55s both; }
+#result-notes { margin-top: 14px; }
+.result-line { margin: 6px 0; font-size: 15px; }
+.best-line { padding: 6px 10px; border-left: 3px solid var(--c1); background: rgba(242, 180, 0, .07); border-radius: 0 6px 6px 0; }
+.title-line { font-size: 20px; margin: 10px 0; }
+.title-line .tname { font-weight: 700; }
+.badge-new { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--c2); border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: middle;
+  animation: pop .45s cubic-bezier(.3, 1.6, .5, 1) .7s both; }
+.flip-num { display: inline-block; animation: flipnum .6s ease-out .6s both; font-weight: 700; }
+@keyframes flipnum { 0% { transform: rotateX(90deg); opacity: 0; } 100% { transform: rotateX(0); opacity: 1; } }
+
+/* 結果の出かた：カードがすっと上がり、順位の行が上から順に、称号などはそのあと */
+#screen-result:not(.hidden) .result-card { animation: cardin .35s cubic-bezier(.2, .8, .3, 1) both; }
+#screen-result:not(.hidden) #result-table tr { animation: rowin .3s ease-out both; }
+#result-table tr:nth-child(2) { animation-delay: .12s !important; }
+#result-table tr:nth-child(3) { animation-delay: .19s !important; }
+#result-table tr:nth-child(4) { animation-delay: .26s !important; }
+#result-table tr:nth-child(5) { animation-delay: .33s !important; }
+#screen-result:not(.hidden) #result-notes > div { animation: rowin .3s ease-out .45s both; }
+@keyframes cardin { 0% { transform: translateY(14px) scale(.98); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes rowin { 0% { transform: translateY(6px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+/* ===== 右上のボタン・メニュー ===== */
+#corner-buttons { position: fixed; top: 8px; right: 10px; display: flex; gap: 6px; z-index: 5; }
+.icon-btn { min-width: 36px; min-height: 32px; padding: 4px 8px; font-size: 14px; background: rgba(255, 255, 255, .9); }
+.icon-btn.off { color: #B5BBC4; text-decoration: line-through; }
+.popup {
+  position: fixed; top: 48px; right: 10px; z-index: 6; background: #fff; border-radius: 10px;
+  box-shadow: 0 8px 30px rgba(30, 40, 60, .16); padding: 8px; display: flex; flex-direction: column; gap: 6px;
+}
+.popup button { text-align: left; border: none; }
+
+/* ===== タッチ用の操作ボタン ===== */
+#touch-bar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 8px; z-index: 4; }
+#touch-bar button { min-width: 72px; min-height: 52px; font-size: 16px; }
+
+/* 動きを減らす設定の人には、画面まわりの動きを止める */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

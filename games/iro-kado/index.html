@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>いろかど</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 盤・席・トレイは1枚の Canvas に描く -->
+  <canvas id="game" aria-label="いろかどの盤"></canvas>
+
+  <!-- 右上の小さいボタン（対局中） -->
+  <div id="corner-buttons" class="hidden">
+    <button id="btn-mute" class="icon-btn" title="音（M）" aria-label="音のオン・オフ">音</button>
+    <button id="btn-help" class="icon-btn" title="ルール" aria-label="あそびかた">?</button>
+    <button id="btn-menu" class="icon-btn" title="メニュー" aria-label="メニュー">≡</button>
+  </div>
+  <div id="menu" class="popup hidden">
+    <button data-act="notes">称号ノート</button>
+    <button data-act="restart">最初から（同じ設定）</button>
+    <button data-act="quit">やめる（タイトルへ）</button>
+    <button data-act="close">閉じる</button>
+  </div>
+
+  <!-- タッチのときだけ出す操作ボタン -->
+  <div id="touch-bar" class="hidden">
+    <button data-act="rotate">回転</button>
+    <button data-act="flip">反転</button>
+    <button data-act="place" class="primary">置く</button>
+    <button data-act="cancel">やめる</button>
+  </div>
+
+  <!-- タイトル -->
+  <section id="screen-title" class="screen hidden">
+    <div class="title-box">
+      <h1 class="logo">いろかど</h1>
+      <div class="logo-mark" aria-hidden="true"><i class="c0"></i><i class="c1"></i><i class="c2"></i><i class="c3"></i></div>
+      <div class="menu-col">
+        <button id="btn-quick" class="big primary hidden">つづきの設定ですぐ</button>
+        <button id="btn-start" class="big">はじめる</button>
+        <button id="btn-howto" class="big">あそびかた</button>
+        <button id="btn-notes" class="link">称号ノート</button>
+      </div>
+      <p id="title-stats" class="small-note"></p>
+    </div>
+  </section>
+
+  <!-- 席の設定 -->
+  <section id="screen-setup" class="screen hidden">
+    <div class="card setup-card">
+      <h2>席の設定</h2>
+      <div class="row">
+        <span class="label">人数</span>
+        <div class="seg big-seg" id="seg-count">
+          <button data-v="2">2人</button><button data-v="3">3人</button><button data-v="4">4人</button>
+        </div>
+      </div>
+      <div id="player-rows"></div>
+      <div class="row">
+        <span class="label">CPU の速さ</span>
+        <div class="seg" id="seg-speed"><button data-v="normal">ふつう</button><button data-v="fast">はやい</button></div>
+      </div>
+      <div class="row">
+        <span class="label">色のしるし</span>
+        <div class="seg" id="seg-marks"><button data-v="off">オフ</button><button data-v="on">オン</button></div>
+      </div>
+      <div class="row">
+        <span class="label">最初の手番</span>
+        <div class="seg" id="seg-first"><button data-v="off">あおから</button><button data-v="on">ランダム</button></div>
+      </div>
+      <div class="buttons">
+        <button id="btn-setup-back">もどる</button>
+        <button id="btn-setup-go" class="primary big">はじめる</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- あそびかた -->
+  <section id="screen-howto" class="screen hidden">
+    <div class="card howto-card">
+      <h2>あそびかた</h2>
+      <ol class="howto-list">
+        <li><div class="mini" data-grid="S...|....|...."></div><p>最初のピースは自分の隅（★）を覆う</p></li>
+        <li><div class="mini" data-grid="bbx.|b.o.|.o.."></div><p>自分の色どうしは<b>角だけ</b>でつなぐ（角○／辺×）</p></li>
+        <li><div class="mini" data-grid="bb..|byy.|.y.."></div><p>ほかの色とはくっついてよい</p></li>
+        <li><div class="mini" data-grid="brrb|gyyb|gggy"></div><p>置けなくなったら終わり。残りのマスが少ない人の勝ち</p></li>
+      </ol>
+      <p class="small-note">R・ホイール・右クリックで回転（E で左回転）、F・中クリックで反転、Esc で持つのをやめる<br>H で角の点、M で音、Ctrl+Z で1手もどす（人1人の CPU 戦）</p>
+      <div class="buttons"><button id="btn-howto-close" class="primary big">わかった</button></div>
+    </div>
+  </section>
+
+  <!-- 称号ノート -->
+  <section id="screen-notes" class="screen hidden">
+    <div class="card notes-card">
+      <h2>称号ノート <span id="notes-count"></span></h2>
+      <div id="notes-grid"></div>
+      <div class="buttons"><button id="btn-notes-close" class="primary">閉じる</button></div>
+    </div>
+  </section>
+
+  <!-- 一時停止 -->
+  <section id="screen-pause" class="screen dim hidden">
+    <div class="card pause-card">
+      <h2>一時停止中</h2>
+      <div class="buttons"><button id="btn-resume" class="primary big">つづける</button></div>
+    </div>
+  </section>
+
+  <!-- 結果（盤はそのまま見せ、上に半透明の白いカード） -->
+  <section id="screen-result" class="screen hidden">
+    <div class="card result-card">
+      <h2>結果</h2>
+      <table id="result-table"></table>
+      <div id="result-notes"></div>
+      <div class="buttons result-buttons">
+        <button id="btn-again" class="primary big">もう1回（同じ設定）</button>
+        <button id="btn-stronger" class="big hidden">つよいと戦う</button>
+        <button id="btn-change">設定を変える</button>
+        <button id="btn-to-title">タイトル</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="rules.js"></script>
+  <script src="storage.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
