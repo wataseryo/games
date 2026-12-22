@@ -3,6 +3,7 @@
 (() => {
   const { hex, sub, cross, norm, rng } = SC.U;
   // 材質の番号。+0.5 すると建物ごとの色ちがい（tint）がかかる
+  const BEVEL_RATE = .1, BEVEL_MAX = .09, BEVEL_MIN = .012;   // 面取りの大きさ（幅の何割か・最大・これより小さければしない）
   const MAT = { plain: 0, win: 1, glass: 2, ribbon: 3, lamp: 4, leaf: 5, shop: 6, pool: 7, grass: 8, pave: 9, net: 10, tile: 11, T: .5 };
   class Mesh {
     constructor(seed = 1) { this.v = []; this.r = rng(seed); this.t = null; }
@@ -13,7 +14,19 @@
       [[a, ua, 0], [b, ub, 1], [c, uc, 2]].forEach(([p, u, i]) => { let q = p, m = nrm ? nrm[i] : n; if (this.t) { q = this.t(p); m = this.t(m, 1); } this.v.push(q[0], q[1], q[2], m[0], m[1], m[2], C[0], C[1], C[2], mat, u ? u[0] : 0, u ? u[1] : 0); }); }
     quad(a, b, c, d, col, mat, u = 1, v = 1, nrm) { this.tri(a, b, c, col, mat, [0, 0], [u, 0], [u, v], nrm && [nrm[0], nrm[1], nrm[2]]); this.tri(a, c, d, col, mat, [0, 0], [u, v], [0, v], nrm && [nrm[0], nrm[2], nrm[3]]); }
     // 底の中心 x,y,z。o: {mat, cw 窓の幅, fh 階の高さ, top 屋上の色, topMat, taper 上の細さ}
-    box(x, y, z, w, h, d, col, o = {}) { const m = o.mat || 0, cw = o.cw || .3, fh = o.fh || .28, t = o.taper === undefined ? 1 : o.taper, a = w / 2, b = d / 2, A = a * t, B = b * t, Y = y + h;
+    // 角を面取りした箱（角ばって見えすぎないように）。とても薄い・小さい物と、先の細い物は前の作り方
+    box(x, y, z, w, h, d, col, o = {}) { const r = Math.min(BEVEL_MAX, Math.min(w, d) * BEVEL_RATE), rt = Math.min(r, h * .35);
+      if ((o.taper !== undefined && o.taper !== 1) || o.sharp || r < BEVEL_MIN || rt < BEVEL_MIN * .5) return this.boxSharp(x, y, z, w, h, d, col, o);
+      const m = o.mat || 0, plain = m - Math.floor(m), cw = o.cw || .3, fh = o.fh || .28, a = w / 2, b = d / 2, Yw = y + h - rt, Y = y + h, top = o.top === undefined ? col : o.top;
+      const ring = (A, B) => [[x - A + r, z + B], [x + A - r, z + B], [x + A, z + B - r], [x + A, z - B + r], [x + A - r, z - B], [x - A + r, z - B], [x - A, z - B + r], [x - A, z + B - r]];
+      const P = ring(a, b), Q = ring(a - rt, b - rt), nv = Math.max(1, Math.round((Yw - y) / fh));
+      for (let k = 0; k < 8; k++) { const p = P[k], q = P[(k + 1) % 8], pi = Q[k], qi = Q[(k + 1) % 8], side = k % 2 === 0, len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        this.quad([p[0], y, p[1]], [q[0], y, q[1]], [q[0], Yw, q[1]], [p[0], Yw, p[1]], col, side ? m : plain, Math.max(1, Math.round(len / cw)), nv);
+        this.quad([p[0], Yw, p[1]], [q[0], Yw, q[1]], [qi[0], Y, qi[1]], [pi[0], Y, pi[1]], side ? col : top, plain); }
+      const uv = p => [(p[0] - x + a) * 4, (p[1] - z + b) * 4];
+      for (let k = 1; k < 7; k++) this.tri([Q[0][0], Y, Q[0][1]], [Q[k][0], Y, Q[k][1]], [Q[k + 1][0], Y, Q[k + 1][1]], top, o.topMat || 0, uv(Q[0]), uv(Q[k]), uv(Q[k + 1]));
+      return this; }
+    boxSharp(x, y, z, w, h, d, col, o = {}) { const m = o.mat || 0, cw = o.cw || .3, fh = o.fh || .28, t = o.taper === undefined ? 1 : o.taper, a = w / 2, b = d / 2, A = a * t, B = b * t, Y = y + h;
       const nu = Math.max(1, Math.round(w / cw)), nd = Math.max(1, Math.round(d / cw)), nv = Math.max(1, Math.round(h / fh));
       this.quad([x - a, y, z + b], [x + a, y, z + b], [x + A, Y, z + B], [x - A, Y, z + B], col, m, nu, nv);
       this.quad([x + a, y, z - b], [x - a, y, z - b], [x - A, Y, z - B], [x + A, Y, z - B], col, m, nu, nv);
