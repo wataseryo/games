@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>しおかぜシティ</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas><canvas id="over"></canvas>
+<div id="hud">
+  <div id="left"><button id="city" class="sign" title="街のレベルを見る"><span class="lvn"><small>レベル</small><b id="lv"></b></span><h1 id="rank"></h1><p class="pop"><b id="pop">0</b>人</p><div class="track"><i id="bar"></i></div><p id="nextrank"></p><p id="nextopen"></p></button>
+    <button id="b-smile" class="sign" title="住みやすさをくわしく見る（L）"><i id="i-smile"></i><span>住みやすさ</span><b id="smile"></b></button>
+  <button id="goal"><small>目標</small><b id="goaltext"></b><span id="goalget"></span></button></div>
+  <section id="stats" class="sign">
+    <div title="お金"><i id="i-coin"></i><b id="money"></b><small id="inc"></small></div>
+    <div id="b-power" title="電気（使う量／つくる量）"><i id="i-power"></i><b id="power"></b></div>
+    <div id="b-water" title="水（使う量／くばる量）"><i id="i-water"></i><b id="water"></b></div>
+    <div id="b-work" title="仕事（働く場所／働きたい人）"><i id="i-work"></i><b id="work"></b></div>
+  </section>
+  <section id="tools" class="sign"><span id="clock"></span><button id="sp0" aria-label="とめる"></button><button id="sp1" aria-label="ふつうの速さ"></button><button id="sp2" aria-label="はやく"></button><button id="photo" aria-label="表示を消してながめる" title="表示を消してながめる（P）"></button><button id="mute" aria-label="音"></button><button id="menu" aria-label="メニュー"></button></section>
+  <section id="lines" class="sign" hidden></section>
+  <section id="life" class="sign" hidden></section>
+  <nav id="look" aria-label="見る向き"><button data-v="left" title="左へまわす（Q）" aria-label="左へまわす"></button><button data-v="north" title="北を上にする" aria-label="北を上にする"></button><button data-v="right" title="右へまわす（E）" aria-label="右へまわす"></button><button data-v="minus" title="遠くから" aria-label="遠くから"></button><button data-v="plus" title="近くから" aria-label="近くから"></button><button data-v="top" class="w" title="真上から見る（T）"><span>真上</span></button><button data-v="low" class="w" title="建物を低くして、うしろを見えるようにする（V）"><span>低く</span></button></nav>
+  <section id="info" class="sign" hidden></section>
+  <footer><p id="desc" hidden></p><div id="cards" hidden></div><nav id="cats"></nav></footer>
+  <div id="tip" hidden></div>
+</div>
+<div id="toast"></div>
+<section id="title"><div class="name sign"><h1>しおかぜシティ</h1><p>SHIOKAZE CITY</p></div><div class="btns"><button data-a="cont" class="main" hidden>つづきから</button><button data-a="new">新しい街をつくる</button><button data-a="how">あそびかた</button></div></section>
+<div id="modal" hidden></div>
+<script src="js/util.js"></script><script src="js/mesh.js"></script><script src="js/gfx.js"></script><script src="js/models.js"></script><script src="js/sim.js"></script><script src="js/world.js"></script><script src="js/audio.js"></script><script src="js/play.js"></script><script src="js/ui.js"></script><script src="js/main.js"></script>
+</body>
+</html>

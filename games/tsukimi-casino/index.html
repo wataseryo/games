@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>月見島リゾート</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas><canvas id="over"></canvas>
+<div id="hud">
+  <section id="top"><div class="coin"><i>月</i><b id="coin"></b>枚</div><div class="isle"><b id="rank"></b><span>客 <u id="vis"></u>人</span><span id="inc"></span><div class="track"><i id="bar"></i></div><small id="next"></small></div></section>
+  <section id="btn"><button id="mute" aria-label="音"></button><button id="menu" aria-label="メニュー"></button></section>
+  <section id="miss"><h2>任務</h2><div></div></section>
+  <button id="enter" class="gate">遊技場に入る</button><button id="exit" class="gate" hidden>島に出る</button>
+  <section id="plot" hidden></section>
+</div>
+<div id="game" hidden></div>
+<div id="toast"></div>
+<section id="title"><h1>月見島<span>リゾート</span></h1><div class="btns"><button data-a="cont" class="main" hidden>つづきから</button><button data-a="new">新しくはじめる</button><button data-a="how">あそびかた</button></div></section>
+<div id="modal" hidden></div><div id="fade"></div>
+<script src="js/util.js"></script><script src="js/mesh.js"></script><script src="js/gfx.js"></script><script src="js/models.js"></script><script src="js/resort.js"></script><script src="js/rules.js"></script><script src="js/stage.js"></script><script src="js/audio.js"></script><script src="js/tables.js"></script><script src="js/ui.js"></script><script src="js/main.js"></script>
+</body>
+</html>

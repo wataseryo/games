@@ -1,0 +1,22 @@
+// 音。効果音・波・街のざわめき・しずかな曲（すべて Web Audio で合成）
+'use strict';
+(() => {
+  let ac, out, mus, sea, hum; let muted = false; try { muted = localStorage.getItem('shiokaze-city-mute') === '1'; } catch (e) { }
+  const VOL = .55, f = n => 440 * Math.pow(2, (n - 69) / 12);
+  function start() { if (ac) { ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); out = ac.createGain(); out.gain.value = muted ? 0 : VOL; const c = ac.createDynamicsCompressor(); out.connect(c); c.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .32; mus.connect(out);
+    const n = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = b * .97 + (Math.random() * 2 - 1) * .03; d[i] = b * 5; }
+    const loop = (fq, v) => { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = n; s.loop = true; l.type = 'lowpass'; l.frequency.value = fq; g.gain.value = v; s.connect(l); l.connect(g); g.connect(out); s.start(); return g; }; sea = loop(700, .0); hum = loop(160, 0); noiseBuf = n; next = ac.currentTime + .6; setInterval(song, 250); }
+  let noiseBuf, next = 0, bar = 0;
+  function tone(n, t, d, v, type = 'sine', to = out, glide) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f(n), t); if (glide) o.frequency.exponentialRampToValueAtTime(f(glide), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(to); o.start(t); o.stop(t + d + .05); }
+  function thud(t, v, fq, d = .12) { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; l.type = 'bandpass'; l.frequency.value = fq; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(l); l.connect(g); g.connect(out); s.start(t, Math.random() * 3, d + .05); }
+  const CH = [[53, 60, 64, 69], [52, 59, 62, 67], [50, 57, 60, 65], [55, 59, 62, 65], [48, 55, 59, 64], [57, 60, 64, 67], [50, 57, 60, 65], [55, 58, 62, 65]], SC5 = [72, 74, 76, 79, 81, 84];
+  let mel = 2;
+  function song() { if (!ac || ac.state !== 'running' || next > ac.currentTime + 1) return; if (next < ac.currentTime) next = ac.currentTime + .1; const c = CH[bar % 8], B = .62, rest = bar % 24 > 19; bar++; tone(c[0] - 12, next, B * 3.6, .2, 'triangle', mus);
+    if (!rest) c.slice(1).forEach((n, i) => { tone(n, next + i * .03, B * 3.4, .075, 'triangle', mus); tone(n, next + B * 2.5 + i * .02, B, .04, 'triangle', mus); }); for (let i = 0; i < 4; i++) if (Math.random() < (rest ? .15 : .55)) { mel = Math.max(0, Math.min(5, mel + (Math.random() * 5 | 0) - 2)); const sw = i % 2 ? .12 : 0; tone(SC5[mel], next + (i + sw) * B, B * 1.6, .085, 'sine', mus); tone(SC5[mel] + 12, next + (i + sw) * B, B * .5, .018, 'sine', mus); } next += B * 4; }
+  const P = {
+    click: t => tone(76, t, .07, .12, 'triangle'), road: t => { thud(t, .5, 700, .09); tone(50, t, .08, .1); }, place: t => { thud(t, .9, 260, .18); tone(60, t, .12, .2, 'triangle'); tone(67, t + .07, .18, .16, 'triangle'); },
+    up: t => [64, 67, 71, 76].forEach((n, i) => tone(n, t + i * .06, .22, .14, 'triangle')), done: t => { tone(79, t, .3, .09); tone(84, t + .09, .4, .08); }, bad: t => { tone(52, t, .12, .14, 'square'); tone(47, t + .1, .16, .12, 'square'); }, del: t => { thud(t, 1, 180, .35); thud(t + .08, .6, 420, .25); },
+    goal: t => [72, 76, 79, 84].forEach((n, i) => { tone(n, t + i * .1, .5, .14, 'triangle'); tone(n + 12, t + i * .1, .3, .04); }), rank: t => [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => tone(n, t + i * .09, .9, .13, 'triangle')), boom: t => { thud(t, .9, 120, .7); thud(t + .1, .25, 2400, .6); }, train: t => { for (let i = 0; i < 4; i++) tone(i % 2 ? 76 : 80, t + i * .28, .35, .05); }
+  };
+  SC.Audio = { start, play(k) { if (ac && !muted && P[k]) P[k](ac.currentTime + .01); }, ambient(s, h) { if (!ac) return; const w = .5 + .5 * Math.sin(ac.currentTime * .55); sea.gain.setTargetAtTime(s * (.05 + .16 * w), ac.currentTime, .3); hum.gain.setTargetAtTime(h * .12, ac.currentTime, .5); }, get muted() { return muted; }, toggle() { muted = !muted; try { localStorage.setItem('shiokaze-city-mute', muted ? '1' : '0'); } catch (e) { } if (out) out.gain.value = muted ? 0 : VOL; return muted; } };
+})();
