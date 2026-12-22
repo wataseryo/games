@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>影あわせ</title>
+<style>
+  html,body{margin:0;height:100%;background:#20263a;color:#fff;font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif;overflow:hidden;user-select:none}
+  canvas{display:block;touch-action:none}
+  #hud{position:fixed;top:0;left:0;right:0;display:none;gap:16px;align-items:center;justify-content:center;padding:10px;font-size:17px;background:#0005}
+  #hud b{color:#ffd36a;font-size:20px;font-variant-numeric:tabular-nums}
+  button{font:inherit;font-size:15px;padding:7px 14px;border:0;border-radius:10px;background:#ffd36a;color:#3a2a10;cursor:pointer;box-shadow:0 2px 0 #b8902e}
+  button:active{transform:translateY(2px);box-shadow:none}
+  .panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fffbe9;color:#3a2a10;padding:24px 30px;border-radius:18px;text-align:center;box-shadow:0 12px 40px #0008;display:none;max-width:92vw}
+  .panel h1{margin:0 0 4px;font-size:34px;letter-spacing:4px}
+  .sub{font-size:14px;opacity:.75;margin-bottom:12px;line-height:1.6}
+  #stages{display:grid;grid-template-columns:repeat(5,64px);gap:8px;justify-content:center;margin:14px 0}
+  #stages button{height:58px;padding:2px;font-size:18px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  #stages button small{font-size:11px;color:#b37800}
+  #stages button:disabled{opacity:.35;cursor:default}
+  .stars{font-size:34px;color:#e0a000;letter-spacing:4px}
+  .best{display:inline-block;background:#c8433a;color:#fff;padding:4px 14px;border-radius:20px;font-weight:700;margin:6px 0;font-size:18px}
+  #help{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:13px;opacity:.75;display:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">ステージ <b id="st">1</b>　積み木 <b id="cnt">0</b> 個　最少 <b id="min">?</b> 個
+  <button id="undo">↶ もどす</button><button id="clearb">ぜんぶ片づける</button><button id="menu">ステージ</button><button id="mute">🔊</button></div>
+<div class="panel" id="title"><h1>影あわせ</h1>
+  <div class="sub">部屋のすみに積み木を積んで、3つの光でできる影を<br>点線のお手本にぴったり合わせよう。<br>いちばん少ない個数でそろえたら「最少！」</div>
+  <div id="stages"></div></div>
+<div class="panel" id="win"><h2 id="wt">影がぴったり！</h2><div class="stars" id="wstars"></div><div id="wbest"></div><p id="wres"></p>
+  <button id="again">もっと少なく挑戦</button> <button id="next">次のステージへ</button> <button id="back">ステージ一覧</button></div>
+<div id="help">左の板をクリックで積み木を1個のせる・右クリックで1個おろす。奥のかべ（青）・左のかべ（オレンジ）・床の影を、点線に合わせよう</div>
+<script>
+'use strict';
+// ---- 定数 ----
+const SAVE = 'kage-awase-v2';
+const STAGES = 20;
+const C = { back: '#4f8df5', left: '#f39a3d', top: '#e9c46a', side: '#c9973f', side2: '#a87428', want: 'rgba(255,255,255,.85)', ok: '#5fd38a' };
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+const save = JSON.parse(localStorage.getItem(SAVE) || '{"stars":{},"best":{}}');
+let muted = !!save.muted, stage = 1, n, goal, h, minCount, hist, done, L = {}, pop = [];
+
+const rngOf = seed => () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+// ---- 音 ----
+let ac = null;
+function tone(f0, f1, dur, type, vol, delay = 0) {
+  if (muted) return;
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+}
+const sfx = { put: hh => tone(300 + hh * 80, 200, .08, 'triangle', .22), take: () => tone(260, 160, .07, 'triangle', .15), match: () => tone(880, 1200, .12, 'sine', .08),
+  win: best => [523, 659, 784, 1047, ...(best ? [1319, 1568] : [])].forEach((f, i) => tone(f, f, .5, 'triangle', .14, i * .09)) };
+
+// ---- 影と、最少の個数 ----
+const shadows = m => ({
+  top: m.map(v => (v > 0 ? 1 : 0)),
+  back: [...Array(n)].map((_, x) => Math.max(...[...Array(n)].map((_, z) => m[z * n + x]))),   // 正面から光 → 奥のかべ（列 x ごと）
+  left: [...Array(n)].map((_, z) => Math.max(...[...Array(n)].map((_, x) => m[z * n + x]))),   // 右から光 → 左のかべ（行 z ごと）
+});
+// 最少の個数：上の影のマスには1個ずつ。高さ v が必要な列と行は、同じ v どうしを1本の柱でまとめて満たせる（二部マッチング）
+function fewest(g) {
+  let total = g.top.reduce((a, b) => a + b, 0);
+  const H = Math.max(...g.back, ...g.left);
+  for (let v = 2; v <= H; v++) {
+    const xs = [...Array(n).keys()].filter(x => g.back[x] === v), zs = [...Array(n).keys()].filter(z => g.left[z] === v);
+    const matchZ = new Map();
+    const tryX = (x, seen) => { for (const z of zs) if (g.top[z * n + x] && !seen.has(z)) { seen.add(z); if (!matchZ.has(z) || tryX(matchZ.get(z), seen)) { matchZ.set(z, x); return true; } } return false; };
+    let m = 0; for (const x of xs) if (tryX(x, new Set())) m++;
+    total += (v - 1) * (xs.length + zs.length - m);
+  }
+  return total;
+}
+
+function makeStage(k) {
+  const rnd = rngOf(500 + k * 7919);
+  n = k <= 5 ? 3 : k <= 12 ? 4 : 5;
+  for (;;) {
+    const m = [...Array(n * n)].map(() => (rnd() < .6 ? 1 + Math.floor(rnd() * n) : 0));
+    goal = shadows(m);
+    const tops = goal.top.reduce((a, b) => a + b, 0);
+    if (tops < n + 1) continue;
+    minCount = fewest(goal);
+    if (minCount > tops + 2 && m.reduce((a, b) => a + b, 0) > minCount) break;   // 置き方に工夫がいる問題だけ
+  }
+  h = new Array(n * n).fill(0); hist = []; done = false; pop = [];
+  hud(); resize();
+}
+const count = () => h.reduce((a, b) => a + b, 0);
+const eq = (a, b) => a.every((v, i) => v === b[i]);
+
+function hud() {
+  document.getElementById('st').textContent = stage;
+  document.getElementById('cnt').textContent = count();
+  document.getElementById('min').textContent = minCount;
+  document.getElementById('mute').textContent = muted ? '🔇' : '🔊';
+}
+const persist = () => localStorage.setItem(SAVE, JSON.stringify(save));
+
+function edit(i, d) {
+  if (done) return;
+  const v = Math.max(0, Math.min(n, h[i] + d)); if (v === h[i]) return;
+  const before = shadows(h);
+  hist.push([i, h[i]]); h[i] = v;
+  if (d > 0) { sfx.put(v); pop.push({ i, t: performance.now() / 1000 }); } else sfx.take();
+  const s = shadows(h);
+  if (['top', 'back', 'left'].some(k => eq(s[k], goal[k]) && !eq(before[k], goal[k]))) sfx.match();
+  hud(); check();
+}
+function check() {
+  const s = shadows(h);
+  if (!['top', 'back', 'left'].every(k => eq(s[k], goal[k]))) return;
+  done = true;
+  const c = count(), best = c === minCount, st = best ? 3 : c <= minCount + 2 ? 2 : 1;
+  save.stars[stage] = Math.max(save.stars[stage] || 0, st);
+  save.best[stage] = Math.min(save.best[stage] || 999, c); persist();
+  setTimeout(() => {
+    sfx.win(best);
+    document.getElementById('wt').textContent = best ? '最少！ すごい！' : '影がぴったり！';
+    document.getElementById('wstars').textContent = '★'.repeat(st) + '☆'.repeat(3 - st);
+    document.getElementById('wbest').innerHTML = best ? `<span class="best">👑 最少の ${minCount} 個でそろえた</span>` : '';
+    document.getElementById('wres').textContent = best ? '' : `${c} 個でそろえた（最少は ${minCount} 個）。もっと減らせるかな？`;
+    document.getElementById('again').style.display = best ? 'none' : '';
+    document.getElementById('next').style.display = stage < STAGES ? '' : 'none';
+    show('win');
+  }, 450);
+}
+
+// ---- 画面 ----
+function show(id) {
+  for (const p of ['title', 'win']) document.getElementById(p).style.display = p === id ? 'block' : 'none';
+  document.getElementById('hud').style.display = id === 'title' ? 'none' : 'flex';
+  document.getElementById('help').style.display = id ? 'none' : 'block';
+}
+function titleScreen() {
+  const el = document.getElementById('stages'); el.innerHTML = '';
+  for (let k = 1; k <= STAGES; k++) {
+    const b = document.createElement('button'), s = save.stars[k] || 0;
+    b.innerHTML = `${k}<small>${s ? (s === 3 ? '👑' : '') + '★'.repeat(s) : '　'}</small>`; b.disabled = !(k === 1 || save.stars[k - 1]);
+    b.onclick = () => { stage = k; makeStage(k); show(null); };
+    el.appendChild(b);
+  }
+  show('title');
+}
+
+function resize() {
+  const dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!n) return;
+  const boardW = Math.min(W * .3, H - 200, 360);
+  L.s = boardW / n;
+  L.bx = Math.max(40, W * .08); L.by = 90 + (H - 140 - boardW) / 2;
+  L.roomW = Math.min(W - L.bx - boardW - 80, (H - 90) * 1.15);
+  L.rx = L.bx + boardW + 50; L.ry = 70;
+}
+
+function text(t, x, y, col = '#cdd6ee', size = 14, align = 'center') { cx.fillStyle = col; cx.font = `600 ${size}px system-ui`; cx.textAlign = align; cx.fillText(t, x, y); }
+
+// 左の板（上から見た図）。辺の色で、どちらのかべかを示す
+function drawBoard(cur) {
+  const { bx, by, s } = L, W = s * n, ok = eq(cur.top, goal.top);
+  text('上から見た図（ここに積む）', bx + W / 2, by - 34, '#fff', 15);
+  cx.fillStyle = C.back; cx.fillRect(bx - 4, by - 10, W + 8, 6); text('奥のかべ', bx + W / 2, by - 15, C.back, 12);
+  cx.fillStyle = C.left; cx.fillRect(bx - 10, by - 4, 6, W + 8);
+  cx.save(); cx.translate(bx - 16, by + W / 2); cx.rotate(-Math.PI / 2); text('左のかべ', 0, 0, C.left, 12); cx.restore();
+  text('▼ 手前（正面）', bx + W / 2, by + W + 22, '#cdd6ee', 13);
+  for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
+    const i = z * n + x, px = bx + x * s, py = by + z * s, v = h[i];
+    cx.fillStyle = v ? C.top : '#2c3550'; cx.fillRect(px + 2, py + 2, s - 4, s - 4);
+    if (goal.top[i]) { cx.setLineDash([6, 5]); cx.strokeStyle = ok ? C.ok : C.want; cx.lineWidth = 2; cx.strokeRect(px + 7, py + 7, s - 14, s - 14); cx.setLineDash([]); }
+    if (v) text(v, px + s / 2, py + s / 2 + s * .14, '#3a2a10', s * .4);
+  }
+}
+
+// 部屋（ななめから）：奥のかべ z=0、左のかべ x=0、床
+function drawRoom(cur, now) {
+  const a = Math.min(L.roomW / (n * 2.3), (innerHeight - L.ry - 110) / (n * 2.3)), b = a * .55, c = a * 1.05, ox = L.rx + L.roomW / 2, oy = L.ry + n * c + 40;
+  const P = (x, y, z) => [ox + (x - z) * a, oy + (x + z) * b - y * c];
+  const poly = (pts, fill, stroke = 'rgba(0,0,0,.35)', w = 1) => { cx.beginPath(); pts.forEach((p, k) => (k ? cx.lineTo(...p) : cx.moveTo(...p))); cx.closePath(); if (fill) { cx.fillStyle = fill; cx.fill(); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = w; cx.stroke(); } };
+  const dashed = (pts, col) => { cx.setLineDash([6, 4]); poly(pts, null, col, 2.2); cx.setLineDash([]); };
+  const Hh = n;
+  // かべ
+  poly([P(0, 0, 0), P(n, 0, 0), P(n, Hh, 0), P(0, Hh, 0)], 'rgba(79,141,245,.18)', C.back, 2);
+  poly([P(0, 0, 0), P(0, 0, n), P(0, Hh, n), P(0, Hh, 0)], 'rgba(243,154,61,.18)', C.left, 2);
+  poly([P(0, 0, 0), P(n, 0, 0), P(n, 0, n), P(0, 0, n)], '#2c3550', 'rgba(255,255,255,.25)');
+  for (let k = 1; k < n; k++) { cx.strokeStyle = 'rgba(255,255,255,.08)'; cx.beginPath(); cx.moveTo(...P(k, 0, 0)); cx.lineTo(...P(k, 0, n)); cx.moveTo(...P(0, 0, k)); cx.lineTo(...P(n, 0, k)); cx.stroke(); }
+  const okB = eq(cur.back, goal.back), okL = eq(cur.left, goal.left), okT = eq(cur.top, goal.top);
+  // 影（いま）とお手本（点線）
+  for (let x = 0; x < n; x++) { if (cur.back[x]) poly([P(x, 0, 0), P(x + 1, 0, 0), P(x + 1, cur.back[x], 0), P(x, cur.back[x], 0)], okB ? 'rgba(95,211,138,.55)' : 'rgba(20,24,40,.7)', null); if (goal.back[x]) dashed([P(x, 0, 0), P(x + 1, 0, 0), P(x + 1, goal.back[x], 0), P(x, goal.back[x], 0)], okB ? C.ok : C.want); }
+  for (let z = 0; z < n; z++) { if (cur.left[z]) poly([P(0, 0, z), P(0, 0, z + 1), P(0, cur.left[z], z + 1), P(0, cur.left[z], z)], okL ? 'rgba(95,211,138,.55)' : 'rgba(20,24,40,.7)', null); if (goal.left[z]) dashed([P(0, 0, z), P(0, 0, z + 1), P(0, goal.left[z], z + 1), P(0, goal.left[z], z)], okL ? C.ok : C.want); }
+  for (let i = 0; i < n * n; i++) if (goal.top[i]) { const x = i % n, z = i / n | 0; dashed([P(x + .12, 0, z + .12), P(x + .88, 0, z + .12), P(x + .88, 0, z + .88), P(x + .12, 0, z + .88)], okT ? C.ok : 'rgba(255,255,255,.5)'); }
+  // かべの名前と光の向き
+  const bl = P(n * .5, Hh + .45, 0), ll = P(0, Hh + .45, n * .5);
+  text(`奥のかべ：正面からの光の影 ${okB ? '✔' : ''}`, bl[0] + 30, bl[1], okB ? C.ok : C.back, 14);
+  text(`左のかべ：右からの光の影 ${okL ? '✔' : ''}`, ll[0] - 30, ll[1], okL ? C.ok : C.left, 14);
+  const fl = P(n + .3, 0, n + .3); text(`床：上からの光の影 ${okT ? '✔' : ''}`, fl[0], fl[1] + 22, okT ? C.ok : '#cdd6ee', 14);
+  const lampF = P(n * .5, 1, n + 1.4), lampR = P(n + 1.4, 1, n * .5);
+  text('💡 正面', lampF[0], lampF[1], '#ffe08a', 14); text('💡 右', lampR[0], lampR[1], '#ffe08a', 14);
+  // 積み木（奥から手前へ）
+  for (let s2 = 0; s2 <= 2 * n; s2++) for (let x = 0; x < n; x++) {
+    const z = s2 - x; if (z < 0 || z >= n) continue;
+    const i = z * n + x, pp = pop.find(p => p.i === i), lift = pp ? Math.max(0, .35 * (1 - (now - pp.t) / .15)) : 0;
+    for (let y = 0; y < h[i]; y++) {
+      const yy = y + (y === h[i] - 1 ? lift : 0);
+      poly([P(x, yy + 1, z), P(x + 1, yy + 1, z), P(x + 1, yy + 1, z + 1), P(x, yy + 1, z + 1)], C.top);
+      poly([P(x, yy, z + 1), P(x + 1, yy, z + 1), P(x + 1, yy + 1, z + 1), P(x, yy + 1, z + 1)], C.side);
+      poly([P(x + 1, yy, z), P(x + 1, yy, z + 1), P(x + 1, yy + 1, z + 1), P(x + 1, yy + 1, z)], C.side2);
+    }
+  }
+  pop = pop.filter(p => now - p.t < .2);
+}
+
+function draw() {
+  const now = performance.now() / 1000, W = innerWidth, H = innerHeight;
+  cx.fillStyle = '#20263a'; cx.fillRect(0, 0, W, H);
+  if (n && document.getElementById('title').style.display !== 'block') { const cur = shadows(h); drawBoard(cur); drawRoom(cur, now); }
+  requestAnimationFrame(draw);
+}
+
+// ---- 操作 ----
+cv.addEventListener('pointerdown', e => {
+  if (!n || document.getElementById('title').style.display === 'block') return;
+  const x = Math.floor((e.clientX - L.bx) / L.s), z = Math.floor((e.clientY - L.by) / L.s);
+  if (x < 0 || z < 0 || x >= n || z >= n) return;
+  edit(z * n + x, e.button === 2 ? -1 : 1);
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+document.getElementById('undo').onclick = () => { if (done || !hist.length) return; const [i, v] = hist.pop(); h[i] = v; sfx.take(); hud(); };
+document.getElementById('clearb').onclick = () => { if (done) return; h.fill(0); hist = []; hud(); };
+document.getElementById('menu').onclick = titleScreen;
+document.getElementById('back').onclick = titleScreen;
+document.getElementById('again').onclick = () => { makeStage(stage); show(null); };
+document.getElementById('next').onclick = () => { stage++; makeStage(stage); show(null); };
+document.getElementById('mute').onclick = () => { muted = !muted; save.muted = muted; persist(); hud(); };
+addEventListener('keydown', e => { if (e.key === 'z' && (e.ctrlKey || e.metaKey)) document.getElementById('undo').click(); });
+addEventListener('resize', resize);
+titleScreen(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>

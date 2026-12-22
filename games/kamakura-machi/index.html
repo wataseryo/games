@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>いちから地元</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas><canvas id="over"></canvas>
+<div id="hud">
+  <div id="left">
+    <section id="sign"><h1 id="town">鎌倉</h1><p><span id="when"></span><span id="done"></span></p></section>
+    <section id="mis"></section>
+    <section id="life" class="card" hidden></section>
+  </div>
+  <section id="top"><div><small>コイン</small><b id="coin">0</b><i id="net"></i><em id="paid"></em></div><div><small>住民</small><b id="pop">0</b><i id="room"></i></div><div><small>住みやすさ</small><b id="happy">—</b></div><p id="empty"></p></section>
+  <nav id="side"><div><button data-s="0">停止</button><button data-s="1" class="on">1倍</button><button data-s="2">2倍</button></div><button id="where">名所をえらぶ</button><button id="lifeb">住みやすさを見る</button><button id="walk">歩く</button><button id="snd"></button><button id="move">町をえらびなおす</button></nav>
+  <nav id="viewb"><button data-v="l" aria-label="左にまわす">↶</button><button data-v="r" aria-label="右にまわす">↷</button><button data-v="t">真上</button><button data-v="i" aria-label="近づく">＋</button><button data-v="o" aria-label="はなれる">−</button></nav>
+  <section id="panel" hidden><div id="list"></div></section>
+  <section id="info" class="card" hidden></section>
+  <p id="hint"></p><button id="wide" class="on" hidden>まとめて建てる</button>
+  <nav id="tools"></nav><div id="tip" hidden></div>
+</div>
+<div id="toast"></div>
+<section id="title"><div class="plate"><h1>いちから地元</h1><p>何もない土地に、本物のあなたの町を建てていく</p></div>
+<div id="ask"><form id="find"><label for="place">あなたの地元はどこですか？</label><div><input id="place" type="text" autocomplete="off" placeholder="例：藤沢駅、姫路市、札幌市中央区"><button>さがす</button></div></form><div id="hits"><p>最寄り駅か、市や区、町の名前で入れてください。半径2.5kmの本物の地図を国土地理院から読みます。</p></div><div id="saves"></div></div>
+<div id="wait" hidden><p id="load"></p><span class="m"><i id="bar"></i></span></div></section>
+<p id="credit">地図：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>（標高タイル・ベクトルタイル）を加工して作成　駅：国土交通省 国土数値情報（鉄道データ）<span id="osm">　© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></span></p>
+<script src="js/util.js"></script><script src="js/mesh.js"></script><script src="js/gfx.js"></script><script src="js/models.js"></script><script src="js/audio.js"></script><script src="js/eki.js"></script><script src="js/chizu.js"></script><script src="js/main.js"></script>
+</body>
+</html>

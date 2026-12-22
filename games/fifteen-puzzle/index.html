@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>15パズル</title>
+<style>
+  html,body{margin:0;height:100%;background:#efece6;color:#3b2f22;font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif;overflow:hidden;user-select:none}
+  #hud{position:fixed;top:0;left:0;right:0;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px;font-size:17px}
+  #hud b{font-variant-numeric:tabular-nums;font-size:20px}
+  button,select{font:inherit;font-size:15px;padding:6px 12px;border:1px solid #c9b89a;border-radius:8px;background:#fffaf0;color:#3b2f22;cursor:pointer}
+  #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fffaf0;padding:22px 32px;border-radius:14px;text-align:center;display:none;box-shadow:0 10px 40px #0004;z-index:5}
+  #msg h2{margin:0 0 8px}
+  #help{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:13px;opacity:.7}
+  canvas{display:block;touch-action:none}
+</style>
+</head>
+<body>
+<div id="hud">
+  <select id="size"><option value="3">3×3（8パズル）</option><option value="4" selected>4×4（15パズル）</option><option value="5">5×5（24パズル）</option></select>
+  手数 <b id="moves">0</b>　時間 <b id="time">0:00</b>　<span id="best"></span>
+  <button id="shuffle">まぜる</button><button id="mute">🔊</button>
+</div>
+<canvas id="cv"></canvas>
+<div id="msg"><h2>そろった！</h2><p id="res"></p><button id="again">もう一回</button></div>
+<div id="help">駒をクリック（タップ）すると、空いた所へすべる。同じ列なら何個でもまとめて動く。矢印キーでも動かせる。1から順に並べよう</div>
+<script>
+'use strict';
+// ---- 定数 ----
+const SAVE = 'fifteen-puzzle-v1';
+const SLIDE_SEC = 0.09;          // 駒がすべる時間
+const SHUFFLE_MOVES = 400;       // まぜるときに動かす回数（いつも解ける形になる）
+const WOOD = { frame: '#b98a55', frameDark: '#8a6238', base: '#c99c66', tile: '#e8c9a0', tileEdge: '#c79f72', ink: '#2a2420' };
+
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+let N = 4, board, empty, moves = 0, t0 = 0, elapsed = 0, playing = false, solved = false, anim = [], layout = {};
+const best = JSON.parse(localStorage.getItem(SAVE) || '{}');
+
+// ---- 音（木がコトッと当たる音） ----
+let ac = null, muted = localStorage.getItem(SAVE + '-mute') === '1';
+function sound(kind) {
+  if (muted) return;
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+  if (kind === 'win') {
+    [523, 659, 784, 1047].forEach((hz, i) => { const o2 = ac.createOscillator(), g2 = ac.createGain(); o2.type = 'triangle'; o2.frequency.value = hz; g2.gain.setValueAtTime(0, t + i * .1); g2.gain.linearRampToValueAtTime(.18, t + i * .1 + .02); g2.gain.exponentialRampToValueAtTime(.001, t + i * .1 + .5); o2.connect(g2).connect(ac.destination); o2.start(t + i * .1); o2.stop(t + i * .1 + .55); });
+    return;
+  }
+  o.type = 'triangle'; o.frequency.setValueAtTime(kind === 'bump' ? 160 : 420 + Math.random() * 60, t); o.frequency.exponentialRampToValueAtTime(120, t + .06);
+  f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 2;
+  g.gain.setValueAtTime(kind === 'bump' ? .12 : .3, t); g.gain.exponentialRampToValueAtTime(.001, t + .08);
+  o.connect(f).connect(g).connect(ac.destination); o.start(t); o.stop(t + .1);
+}
+
+// ---- 盤 ----
+function newGame() {
+  board = [...Array(N * N)].map((_, i) => (i + 1) % (N * N));   // 0 が空き
+  empty = N * N - 1;
+  // そろった形から、ランダムに動かしてまぜる（だから必ず解ける）
+  let last = -1;
+  for (let k = 0; k < SHUFFLE_MOVES * N / 4; k++) {
+    const opts = neighbors(empty).filter(i => i !== last);
+    const pick = opts[Math.random() * opts.length | 0];
+    last = empty; swap(pick);
+  }
+  if (isSolved()) return newGame();
+  moves = 0; elapsed = 0; playing = false; solved = false; anim = [];
+  document.getElementById('msg').style.display = 'none';
+  hud(); resize();
+}
+const neighbors = i => { const x = i % N, y = i / N | 0, r = []; if (x > 0) r.push(i - 1); if (x < N - 1) r.push(i + 1); if (y > 0) r.push(i - N); if (y < N - 1) r.push(i + N); return r; };
+function swap(i) { board[empty] = board[i]; board[i] = 0; empty = i; }
+const isSolved = () => board.every((v, i) => v === (i + 1) % (N * N));
+
+// i の駒を押す：空きと同じ行か列なら、間の駒をまとめてすべらせる
+function push(i) {
+  if (solved || i === empty) return;
+  const x = i % N, y = i / N | 0, ex = empty % N, ey = empty / N | 0;
+  if (x !== ex && y !== ey) { sound('bump'); return; }
+  const step = x === ex ? (y > ey ? N : -N) : (x > ex ? 1 : -1);
+  const now = performance.now();
+  while (empty !== i) {
+    const from = empty + step;
+    anim.push({ v: board[from], from, to: empty, t: now });
+    swap(from); moves++;
+  }
+  if (!playing) { playing = true; t0 = performance.now(); }
+  sound('slide'); hud();
+  if (isSolved()) win();
+}
+function win() {
+  solved = true; playing = false;
+  const key = String(N), b = best[key], sec = Math.round(elapsed);
+  const newBest = !b || moves < b.moves || (moves === b.moves && sec < b.sec);
+  if (newBest) { best[key] = { moves, sec }; localStorage.setItem(SAVE, JSON.stringify(best)); }
+  setTimeout(() => {
+    sound('win');
+    document.getElementById('res').innerHTML = `${moves} 手・${fmt(sec)}${newBest ? '<br><b>自己ベスト！</b>' : ''}`;
+    document.getElementById('msg').style.display = 'block';
+  }, 250);
+  hud();
+}
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
+function hud() {
+  document.getElementById('moves').textContent = moves;
+  const b = best[String(N)];
+  document.getElementById('best').textContent = b ? `ベスト ${b.moves}手・${fmt(b.sec)}` : '';
+  document.getElementById('mute').textContent = muted ? '🔇' : '🔊';
+}
+
+// ---- 描く ----
+function resize() {
+  const dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const size = Math.min(W - 40, H - 140, 640), frame = size * .07;
+  layout = { x: (W - size) / 2, y: 60 + (H - 110 - size) / 2, size, frame, cell: (size - frame * 2) / N };
+}
+// 木目：細い線をゆらしながら重ねる（盤ごとに同じ模様になるよう簡単な乱数）
+function grain(x, y, w, h, col, seed, alpha = .13) {
+  let s = seed;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  cx.save(); cx.beginPath(); cx.rect(x, y, w, h); cx.clip();
+  cx.strokeStyle = col; cx.globalAlpha = alpha;
+  const n = Math.max(6, h / 5);
+  for (let k = 0; k < n; k++) {
+    const yy = y + rnd() * h, amp = 1 + rnd() * 3, f = .01 + rnd() * .03, ph = rnd() * 6;
+    cx.lineWidth = .6 + rnd() * 1.4; cx.beginPath();
+    for (let xx = x; xx <= x + w; xx += 6) cx.lineTo(xx, yy + Math.sin(xx * f + ph) * amp);
+    cx.stroke();
+  }
+  cx.restore();
+}
+function roundRect(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
+
+function drawTile(v, px, py, c) {
+  const g = c * .04, s = c - g * 2, x = px + g, y = py + g;
+  cx.fillStyle = 'rgba(60,35,10,.35)'; roundRect(x + 2, y + 4, s, s, c * .06); cx.fill();   // かげ
+  const grad = cx.createLinearGradient(x, y, x + s, y + s);
+  grad.addColorStop(0, '#f1d7b0'); grad.addColorStop(1, WOOD.tile);
+  cx.fillStyle = grad; roundRect(x, y, s, s, c * .06); cx.fill();
+  grain(x, y, s, s, '#8a5a2a', 1000 + v * 7919, .16);
+  cx.strokeStyle = WOOD.tileEdge; cx.lineWidth = 1.5; roundRect(x, y, s, s, c * .06); cx.stroke();
+  cx.fillStyle = 'rgba(255,255,255,.35)'; cx.fillRect(x + c * .06, y + 2, s - c * .12, 2);       // 上のふちの光
+  cx.fillStyle = WOOD.ink; cx.font = `800 ${c * (v >= 10 ? .5 : .56)}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+  cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(v, x + s / 2, y + s / 2 + c * .03);
+}
+
+function draw(now) {
+  const W = innerWidth, H = innerHeight, { x, y, size, frame, cell } = layout;
+  if (playing) elapsed = (now - t0) / 1000;
+  document.getElementById('time').textContent = fmt(elapsed);
+  cx.fillStyle = '#efece6'; cx.fillRect(0, 0, W, H);
+  // 枠
+  cx.fillStyle = 'rgba(0,0,0,.18)'; roundRect(x + 6, y + 10, size, size, 10); cx.fill();
+  cx.fillStyle = WOOD.frame; roundRect(x, y, size, size, 10); cx.fill();
+  grain(x, y, size, size, '#5a3a18', 7, .18);
+  cx.fillStyle = WOOD.base; cx.fillRect(x + frame, y + frame, size - frame * 2, size - frame * 2);
+  grain(x + frame, y + frame, size - frame * 2, size - frame * 2, '#6a4520', 3, .2);
+  cx.strokeStyle = WOOD.frameDark; cx.lineWidth = 3; cx.strokeRect(x + frame, y + frame, size - frame * 2, size - frame * 2);
+  // 駒（すべっている駒は途中の位置に）
+  const moving = new Map();
+  anim = anim.filter(a => (now - a.t) / 1000 < SLIDE_SEC);
+  for (const a of anim) moving.set(a.v, a);
+  for (let i = 0; i < N * N; i++) {
+    const v = board[i]; if (!v) continue;
+    let gx = i % N, gy = i / N | 0;
+    const a = moving.get(v);
+    if (a) { const k = Math.min(1, (now - a.t) / 1000 / SLIDE_SEC), e = 1 - (1 - k) ** 3; gx = a.from % N + (a.to % N - a.from % N) * e; gy = (a.from / N | 0) + ((a.to / N | 0) - (a.from / N | 0)) * e; }
+    drawTile(v, x + frame + gx * cell, y + frame + gy * cell, cell);
+  }
+  requestAnimationFrame(draw);
+}
+
+// ---- 操作 ----
+cv.addEventListener('pointerdown', e => {
+  const { x, y, frame, cell } = layout, gx = Math.floor((e.clientX - x - frame) / cell), gy = Math.floor((e.clientY - y - frame) / cell);
+  if (gx < 0 || gy < 0 || gx >= N || gy >= N) return;
+  push(gy * N + gx);
+});
+addEventListener('keydown', e => {
+  // 矢印の向きに駒が動く（空きの反対側の駒を押す）
+  const ex = empty % N, ey = empty / N | 0, d = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const nx = ex + d[0], ny = ey + d[1];
+  if (nx >= 0 && ny >= 0 && nx < N && ny < N) push(ny * N + nx); else sound('bump');
+});
+document.getElementById('shuffle').onclick = () => { newGame(); sound('slide'); };
+document.getElementById('again').onclick = () => newGame();
+document.getElementById('size').onchange = e => { N = +e.target.value; newGame(); };
+document.getElementById('mute').onclick = () => { muted = !muted; localStorage.setItem(SAVE + '-mute', muted ? '1' : '0'); hud(); };
+addEventListener('resize', resize);
+newGame(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>

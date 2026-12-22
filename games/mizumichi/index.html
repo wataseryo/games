@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>みずみち</title>
+<style>
+  html,body{margin:0;height:100%;background:#4a6b34;color:#fff;font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif;overflow:hidden;user-select:none}
+  canvas{display:block;touch-action:none}
+  #hud{position:fixed;top:0;left:0;right:0;display:none;gap:16px;align-items:center;justify-content:center;padding:10px;font-size:17px;background:linear-gradient(#0006,#0000);text-shadow:0 1px 2px #0008}
+  #hud b{color:#ffe28a;font-size:20px;font-variant-numeric:tabular-nums}
+  button{font:inherit;font-size:15px;padding:7px 14px;border:0;border-radius:10px;background:#f6e3a8;color:#4a3410;cursor:pointer;box-shadow:0 2px 0 #b9995a}
+  button:active{transform:translateY(2px);box-shadow:none}
+  .panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff8e6;color:#4a3410;padding:24px 30px;border-radius:18px;text-align:center;box-shadow:0 12px 40px #0006;display:none;max-width:92vw}
+  .panel h1{margin:0 0 4px;font-size:34px;letter-spacing:4px}
+  .panel h2{margin:0 0 6px}
+  .sub{font-size:14px;opacity:.75;margin-bottom:14px}
+  #stages{display:grid;grid-template-columns:repeat(6,64px);gap:8px;justify-content:center;margin:14px 0}
+  #stages button{height:58px;padding:2px;font-size:18px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  #stages button small{font-size:11px;color:#c98a00;letter-spacing:-1px}
+  #stages button:disabled{opacity:.35;cursor:default}
+  .stars{font-size:34px;color:#e0a000;letter-spacing:4px}
+  #help{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:13px;opacity:.8;text-shadow:0 1px 2px #0008;display:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">ステージ <b id="st">1</b>　手数 <b id="mv">0</b> / 目安 <b id="par">0</b>
+  <button id="undo">↶ 1手もどす</button><button id="retry">やりなおす</button><button id="menu">ステージ</button><button id="mute">🔊</button></div>
+<div class="panel" id="title"><h1>みずみち</h1><div class="sub">水路を回して、井戸の水を全部の田んぼへ</div><div id="stages"></div><div class="sub">★3 は目安の手数いないでクリア</div></div>
+<div class="panel" id="clear"><h2>田んぼに水がいきわたった！</h2><div class="stars" id="cstars"></div><p id="cres"></p><button id="next">次のステージへ</button> <button id="back">ステージ一覧</button></div>
+<div id="help">水路をクリックで右回り、右クリックで左回り。井戸の水を、全部の田んぼにとどけよう</div>
+<script>
+'use strict';
+// ---- 定数 ----
+const SAVE = 'mizumichi-v2';
+const STAGES = 30;
+const N = 1, E = 2, S = 4, Wd = 8, DIRS = [[N, 0, -1, S], [E, 1, 0, Wd], [S, 0, 1, N], [Wd, -1, 0, E]];
+const ROT_SEC = 0.13;       // 水路が回る時間
+const FLOW_STEP = 0.07;     // 水が1マス進む時間
+const COL = { grass1: '#6e9a45', stone: '#a49d90', stoneDark: '#7e776b', dirt: '#7a5c3a', water: '#3d9bd6', waterHi: '#bfe6ff', paddyDry: '#8c6c45', paddyWet: '#4c86a6', rice: '#9ad15c', rock: '#8a8a84' };
+
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+const save = JSON.parse(localStorage.getItem(SAVE) || '{"stars":{}}');
+let muted = !!save.muted;
+let stage = 1, size, grid, target, src, rock, par, moves, hist, start, done, cell, ox, oy, rotAnim, wetAt, lastWet = new Set(), sparks = [];
+
+// シード付き乱数（ステージごとにいつも同じ問題）
+const rngOf = seed => () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const rotCW = m => ((m << 1) | (m >> 3)) & 15;
+
+// ---- 音 ----
+let ac = null;
+function tone(f0, f1, dur, type, vol, delay = 0) {
+  if (muted) return;
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+}
+const sfx = {
+  turn: () => tone(520, 260, .07, 'triangle', .18),
+  flow: n => { for (let i = 0; i < Math.min(n, 5); i++) tone(700 + Math.random() * 500, 300, .12, 'sine', .05, i * .05); },
+  clear: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, .45, 'triangle', .14, i * .09)),
+};
+
+// ---- ステージを作る ----
+const parOf = () => grid.reduce((a, m, i) => { if (i === src || !m) return a; let k = 0, r = m; while (r !== target[i]) { r = rotCW(r); k++; } return a + Math.min(k, 4 - k); }, 0);
+function makeStage(n) {
+  const rnd = rngOf(1000 + n * 7919);
+  size = n <= 3 ? 4 : n <= 8 ? 5 : n <= 14 ? 6 : n <= 21 ? 7 : 8;
+  const nRock = n < 6 ? 0 : Math.floor(size * size * (n < 15 ? .08 : .13));
+  for (;;) {
+    rock = new Array(size * size).fill(false);
+    for (let k = 0; k < nRock; k++) rock[Math.floor(rnd() * size * size)] = true;
+    target = new Array(size * size).fill(0);
+    const open = [...rock.keys()].filter(i => !rock[i]);
+    src = open[Math.floor(rnd() * open.length)];
+    // 岩以外の全マスを1本の木でつなぐ（どこからでも水が届く形）
+    const seen = new Set([src]), stack = [src];
+    while (stack.length) {
+      const i = stack[stack.length - 1], x = i % size, y = i / size | 0;
+      const opts = DIRS.filter(([, dx, dy]) => { const X = x + dx, Y = y + dy, j = Y * size + X; return X >= 0 && Y >= 0 && X < size && Y < size && !rock[j] && !seen.has(j); });
+      if (!opts.length) { stack.pop(); continue; }
+      const [b, dx, dy, back] = opts[Math.floor(rnd() * opts.length)], j = (y + dy) * size + x + dx;
+      target[i] |= b; target[j] |= back; seen.add(j);
+      if (rnd() < .3) stack.splice(Math.floor(rnd() * stack.length), 0, j); else stack.push(j);
+    }
+    if (seen.size !== open.length) continue;       // 岩で分断された
+    if (fields().length >= Math.max(3, size - 1)) break;
+  }
+  grid = target.map((m, i) => { if (i === src || !m) return m; let r = m; for (let k = Math.floor(rnd() * 4); k > 0; k--) r = rotCW(r); return r; });
+  par = parOf();
+  if (par < 3) { for (const i of grid.keys()) if (i !== src && grid[i] && ![5, 10, 15].includes(grid[i])) grid[i] = rotCW(grid[i]); par = parOf(); }
+  start = grid.slice(); moves = 0; hist = []; done = false; rotAnim = {}; wetAt = {}; lastWet = new Set(); sparks = [];
+  hud(); resize(); updateWater(true);
+}
+const fields = () => [...target.keys()].filter(i => i !== src && [1, 2, 4, 8].includes(target[i]));
+
+// 井戸からつながっているマスと、井戸からの距離
+function flowMap() {
+  const d = new Map([[src, 0]]), q = [src];
+  while (q.length) {
+    const i = q.shift(), x = i % size, y = i / size | 0;
+    for (const [b, dx, dy, back] of DIRS) {
+      const X = x + dx, Y = y + dy, j = Y * size + X;
+      if (!(grid[i] & b) || X < 0 || Y < 0 || X >= size || Y >= size || d.has(j) || rock[j]) continue;
+      if (grid[j] & back) { d.set(j, d.get(i) + 1); q.push(j); }
+    }
+  }
+  return d;
+}
+// 新しくつながったマスには、つながった所から順に水が届く
+function updateWater(silent) {
+  const d = flowMap(), now = performance.now() / 1000;
+  const base = Math.min(...[...d].filter(([j]) => !lastWet.has(j)).map(([, k]) => k), Infinity);
+  let added = 0;
+  for (const [i, k] of d) if (!lastWet.has(i)) { wetAt[i] = now + (k - base) * FLOW_STEP; added++; }
+  for (const i of lastWet) if (!d.has(i)) delete wetAt[i];
+  lastWet = new Set(d.keys());
+  if (added && !silent) sfx.flow(added);
+  return d;
+}
+
+function hud() {
+  document.getElementById('st').textContent = stage;
+  document.getElementById('mv').textContent = moves;
+  document.getElementById('par').textContent = par;
+  document.getElementById('mute').textContent = muted ? '🔇' : '🔊';
+}
+
+function check() {
+  const d = flowMap();
+  if (!fields().every(i => d.has(i))) return;
+  done = true;
+  const st = moves <= par ? 3 : moves <= Math.ceil(par * 1.5) ? 2 : 1;
+  save.stars[stage] = Math.max(save.stars[stage] || 0, st); persist();
+  const wait = Math.max(0, ...Object.values(wetAt)) - performance.now() / 1000 + .5;
+  setTimeout(() => {
+    sfx.clear();
+    for (const i of fields()) for (let k = 0; k < 8; k++) sparks.push({ i, a: Math.random() * 6.28, v: .5 + Math.random(), t: performance.now() / 1000 });
+    document.getElementById('cstars').textContent = '★'.repeat(st) + '☆'.repeat(3 - st);
+    document.getElementById('cres').textContent = `手数 ${moves}（目安 ${par}）${moves < par ? '　目安より少ない！' : ''}`;
+    document.getElementById('next').style.display = stage < STAGES ? '' : 'none';
+    setTimeout(() => show('clear'), 700);
+  }, Math.max(0, wait) * 1000);
+}
+const persist = () => localStorage.setItem(SAVE, JSON.stringify(save));
+
+function turn(i, dir) {
+  if (done || i === src || !grid[i] || rock[i]) return;
+  hist.push([i, grid[i]]);
+  grid[i] = dir > 0 ? rotCW(grid[i]) : rotCW(rotCW(rotCW(grid[i])));
+  rotAnim[i] = { from: -dir * Math.PI / 2, t: performance.now() / 1000 };
+  moves++; sfx.turn(); hud(); updateWater(); check();
+}
+
+// ---- 画面 ----
+function show(id) {
+  for (const p of ['title', 'clear']) document.getElementById(p).style.display = p === id ? 'block' : 'none';
+  document.getElementById('hud').style.display = id === 'title' ? 'none' : 'flex';
+  document.getElementById('help').style.display = id ? 'none' : 'block';
+}
+function titleScreen() {
+  const el = document.getElementById('stages'); el.innerHTML = '';
+  for (let n = 1; n <= STAGES; n++) {
+    const b = document.createElement('button'), s = save.stars[n] || 0, open = n === 1 || save.stars[n - 1];
+    b.innerHTML = `${n}<small>${s ? '★'.repeat(s) + '☆'.repeat(3 - s) : '　'}</small>`; b.disabled = !open;
+    b.onclick = () => { stage = n; makeStage(n); show(null); };
+    el.appendChild(b);
+  }
+  show('title');
+}
+
+function resize() {
+  const dpr = devicePixelRatio || 1, w = innerWidth, h = innerHeight;
+  cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!size) return;
+  cell = Math.floor(Math.min((w - 40) / size, (h - 120) / size, 110));
+  ox = (w - cell * size) / 2; oy = 58 + (h - 100 - cell * size) / 2;
+}
+
+// 草地の模様（1度だけ作って使い回す）
+const grassTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = COL.grass1; g.fillRect(0, 0, 128, 128);
+  for (let k = 0; k < 500; k++) { g.strokeStyle = Math.random() < .5 ? '#86b158' : '#5d8a3a'; g.globalAlpha = .55; const x = Math.random() * 128, y = Math.random() * 128; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - .5) * 3, y - 2 - Math.random() * 4); g.stroke(); }
+  return cx.createPattern(c, 'repeat');
+})();
+
+function drawChannel(m, c, wet, now) {
+  const lw = c * .3;
+  // 石の縁 → 土 → 水
+  for (const [col, w] of [[COL.stoneDark, lw + c * .13], [COL.stone, lw + c * .09], [COL.dirt, lw]]) {
+    cx.strokeStyle = col; cx.lineWidth = w; cx.lineCap = 'butt';
+    for (const [b, dx, dy] of DIRS) if (m & b) { cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(dx * c / 2, dy * c / 2); cx.stroke(); }
+    cx.fillStyle = col; cx.beginPath(); cx.arc(0, 0, w / 2, 0, 7); cx.fill();
+  }
+  if (wet > 0) {
+    cx.globalAlpha = wet; cx.strokeStyle = COL.water; cx.lineWidth = lw * .82;
+    for (const [b, dx, dy] of DIRS) if (m & b) { cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(dx * c / 2, dy * c / 2); cx.stroke(); }
+    cx.fillStyle = COL.water; cx.beginPath(); cx.arc(0, 0, lw * .41, 0, 7); cx.fill();
+    cx.strokeStyle = COL.waterHi; cx.lineWidth = 2; cx.setLineDash([3, 9]); cx.lineDashOffset = -now * 26;   // 流れるきらめき
+    for (const [b, dx, dy] of DIRS) if (m & b) { cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(dx * c / 2, dy * c / 2); cx.stroke(); }
+    cx.setLineDash([]); cx.globalAlpha = 1;
+  }
+}
+
+function drawPaddy(x, y, c, wet, now, i) {
+  const p = c * .1, w = c - p * 2;
+  cx.fillStyle = '#6b5233'; cx.fillRect(x + p - 3, y + p - 3, w + 6, w + 6);        // あぜ
+  cx.fillStyle = COL.paddyDry; cx.fillRect(x + p, y + p, w, w);
+  if (wet > 0) { cx.globalAlpha = wet * .9; cx.fillStyle = COL.paddyWet; cx.fillRect(x + p, y + p, w, w); cx.globalAlpha = wet * .25; cx.fillStyle = '#fff'; cx.fillRect(x + p, y + p, w, w * .25); cx.globalAlpha = 1; }
+  // 苗：水が来ると伸びてゆれる
+  const grow = .25 + .75 * wet;
+  cx.strokeStyle = wet > .1 ? COL.rice : '#a89060'; cx.lineWidth = 2; cx.lineCap = 'round';
+  for (let k = 0; k < 3; k++) for (let l = 0; l < 3; l++) {
+    const px = x + p + w * (.2 + k * .3), py = y + p + w * (.3 + l * .28), sway = Math.sin(now * 2 + i + k * .7 + l) * 2 * wet;
+    for (const s of [-1, 0, 1]) { cx.beginPath(); cx.moveTo(px, py); cx.quadraticCurveTo(px + s * 2, py - c * .06 * grow, px + s * 3 + sway, py - c * .12 * grow); cx.stroke(); }
+  }
+}
+
+function draw() {
+  const now = performance.now() / 1000, w = innerWidth, h = innerHeight;
+  cx.fillStyle = grassTex; cx.fillRect(0, 0, w, h);
+  cx.fillStyle = 'rgba(30,50,20,.3)'; cx.fillRect(0, 0, w, h);
+  if (grid) {
+    cx.fillStyle = 'rgba(0,0,0,.2)'; cx.fillRect(ox + 6, oy + 8, cell * size, cell * size);
+    for (let i = 0; i < size * size; i++) {
+      const x = ox + (i % size) * cell, y = oy + (i / size | 0) * cell, c = cell;
+      cx.fillStyle = grassTex; cx.fillRect(x, y, c, c);
+      cx.fillStyle = (i + (i / size | 0)) % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.04)'; cx.fillRect(x, y, c, c);
+      if (rock[i]) { cx.fillStyle = COL.rock; cx.beginPath(); cx.ellipse(x + c / 2, y + c * .55, c * .36, c * .28, 0, 0, 7); cx.fill(); cx.fillStyle = '#a5a59e'; cx.beginPath(); cx.ellipse(x + c * .45, y + c * .48, c * .22, c * .14, -.3, 0, 7); cx.fill(); continue; }
+      const wet = wetAt[i] !== undefined ? Math.max(0, Math.min(1, (now - wetAt[i]) / .15)) : 0;
+      if (i !== src && [1, 2, 4, 8].includes(target[i])) drawPaddy(x, y, c, wet, now, i);
+      // 回るアニメーション
+      const ra = rotAnim[i]; let ang = 0;
+      if (ra) { const k = Math.min(1, (now - ra.t) / ROT_SEC); ang = ra.from * (1 - k) ** 3; if (k >= 1) delete rotAnim[i]; }
+      cx.save(); cx.translate(x + c / 2, y + c / 2); cx.rotate(ang); drawChannel(grid[i], c, wet, now); cx.restore();
+      if (i === src) {   // 井戸（さざなみ）
+        cx.fillStyle = '#6d665c'; cx.beginPath(); cx.arc(x + c / 2, y + c / 2, c * .36, 0, 7); cx.fill();
+        cx.fillStyle = '#8f877b'; cx.beginPath(); cx.arc(x + c / 2, y + c / 2, c * .3, 0, 7); cx.fill();
+        cx.fillStyle = COL.water; cx.beginPath(); cx.arc(x + c / 2, y + c / 2, c * .23, 0, 7); cx.fill();
+        const rr = (now * .6) % 1; cx.strokeStyle = 'rgba(255,255,255,.6)'; cx.lineWidth = 1.5;
+        cx.globalAlpha = 1 - rr; cx.beginPath(); cx.arc(x + c / 2, y + c / 2, c * .23 * rr, 0, 7); cx.stroke(); cx.globalAlpha = 1;
+      }
+    }
+    // クリアのきらきら
+    sparks = sparks.filter(s => now - s.t < 1.2);
+    for (const s of sparks) { const k = now - s.t, x = ox + (s.i % size + .5) * cell + Math.cos(s.a) * s.v * k * cell * .6, y = oy + ((s.i / size | 0) + .5) * cell + Math.sin(s.a) * s.v * k * cell * .6 - k * 20; cx.globalAlpha = 1 - k / 1.2; cx.fillStyle = '#fff6b0'; cx.beginPath(); cx.arc(x, y, 3, 0, 7); cx.fill(); }
+    cx.globalAlpha = 1;
+  }
+  requestAnimationFrame(draw);
+}
+
+// ---- 操作 ----
+cv.addEventListener('pointerdown', e => {
+  if (!grid || document.getElementById('title').style.display === 'block') return;
+  const x = Math.floor((e.clientX - ox) / cell), y = Math.floor((e.clientY - oy) / cell);
+  if (x < 0 || y < 0 || x >= size || y >= size) return;
+  turn(y * size + x, e.button === 2 ? -1 : 1);
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+document.getElementById('undo').onclick = () => { if (done || !hist.length) return; const [i, m] = hist.pop(); grid[i] = m; moves--; rotAnim[i] = { from: Math.PI / 2, t: performance.now() / 1000 }; sfx.turn(); hud(); updateWater(true); };
+document.getElementById('retry').onclick = () => { if (done) return; grid = start.slice(); moves = 0; hist = []; hud(); updateWater(true); };
+document.getElementById('menu').onclick = titleScreen;
+document.getElementById('back').onclick = titleScreen;
+document.getElementById('next').onclick = () => { stage++; makeStage(stage); show(null); };
+document.getElementById('mute').onclick = () => { muted = !muted; save.muted = muted; persist(); hud(); };
+addEventListener('keydown', e => { if (e.key === 'z' && (e.ctrlKey || e.metaKey)) document.getElementById('undo').click(); });
+addEventListener('resize', resize);
+resize(); titleScreen(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>

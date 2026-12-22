@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一筆の郵便屋さん</title>
+<style>
+  html,body{margin:0;height:100%;background:#7fae5a;color:#2d2a22;font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif;overflow:hidden;user-select:none}
+  canvas{display:block;touch-action:none}
+  #hud{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:none;gap:14px;align-items:center;padding:8px 16px;font-size:16px;background:#fffbeecc;border-radius:14px;box-shadow:0 4px 14px #0003;white-space:nowrap}
+  #hud b{color:#c8433a;font-size:19px;font-variant-numeric:tabular-nums}
+  #hud .nm{font-weight:700}
+  button{font:inherit;font-size:15px;padding:7px 14px;border:0;border-radius:10px;background:#c8433a;color:#fff;cursor:pointer;box-shadow:0 3px 0 #8c2a22}
+  button:active{transform:translateY(2px);box-shadow:none}
+  button.sub{background:#fff3d0;color:#5a2a10;box-shadow:0 3px 0 #c9b07a}
+  .panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fffbe9;padding:24px 30px;border-radius:20px;text-align:center;box-shadow:0 14px 40px #0007;display:none;max-width:94vw}
+  .panel h1{margin:0;font-size:36px;color:#c8433a;letter-spacing:3px}
+  .panel h2{margin:0 0 6px;color:#c8433a}
+  .lead{font-size:14px;opacity:.75;margin:6px 0 10px;line-height:1.6}
+  #stages{display:grid;grid-template-columns:repeat(6,96px);gap:8px;justify-content:center;margin-top:10px}
+  #stages button{height:62px;padding:3px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#fff3d0;color:#5a2a10;box-shadow:0 3px 0 #c9b07a}
+  #stages button b{font-size:17px}
+  #stages button small{color:#e0a000;font-size:12px;height:14px}
+  #stages button:disabled{opacity:.35;cursor:default}
+  .stars{font-size:38px;color:#e0a000;letter-spacing:4px}
+  .medal{display:inline-block;background:#c8433a;color:#fff;padding:4px 14px;border-radius:20px;font-weight:700;margin:4px 0}
+  #help{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 2px #0008;display:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"><span class="nm" id="nm"></span>配達 <b id="dl">0</b>/<b id="hs">0</b>　道のり <b id="len">0</b>　最短 <b id="par">0</b>
+  <button class="sub" id="undo">↶ 1つもどる</button><button class="sub" id="reset">さいしょから</button><button class="sub" id="menu">ステージ</button><button class="sub" id="mute">🔊</button></div>
+<div class="panel" id="title"><h1>〒 一筆の郵便屋さん</h1>
+  <div class="lead">郵便局から一筆書きで道をかいて、町じゅうの家に手紙をとどけよう。<br>同じ道は2回通れない。いちばん短い道のりなら★3つ！</div>
+  <div id="stages"></div></div>
+<div class="panel" id="win"><h2 id="wt"></h2><div class="stars" id="ws"></div><div id="wm"></div><p id="wr"></p>
+  <button class="sub" id="again">もう一度</button> <button id="next">次の町へ</button> <button class="sub" id="back">ステージ一覧</button></div>
+<div id="help">〒からドラッグして道をかく・道をなぞりもどすと消える・Ctrl+Z で1つもどる</div>
+<script>
+'use strict';
+// ---- 定数 ----
+const SAVE = 'hitofude-yubin-v2';
+const STAGES = 30;
+const NAMES = ['はるかぜ野', 'こもれび丘', 'さくら坂', 'つばめ通り', 'たんぽぽ野', 'あおい空町', 'ひまわり畑', 'すみれ小路', 'なのはな坂', 'みどり森',
+  'かわみず通り', 'ゆうぐれ野', 'あじさい坂', 'つゆくさ道', 'なつかぜ浜', 'もみじ坂', 'こがね野', 'すずむし道', 'おちば小路', 'いちょう通り',
+  'ゆきげしき', 'つらら町', 'ふゆの森', 'こおり浜', 'ほしぞら坂', 'まふゆ野', 'はくぎん道', 'あさもや野', 'かぜまち坂', 'しろたえ道'];   // 案: Gemini
+const PRAISE = ['お手紙をとどけました！', 'ぶじに配達できたね！', 'すてきな配達でした！', 'みんな笑顔になりました！', '今日も元気にとどけた！', '大切なお手紙、とどいたよ！'];
+const PRAISE_BEST = ['いちばん短い道でとどけた！', '風のようにすばやい配達！', '最短コース、おみごと！', 'まっすぐ届けた名人！'];
+const SEASON = k => (k <= 10 ? 0 : k <= 15 ? 1 : k <= 20 ? 2 : 3);   // 春・夏・秋・冬
+const GROUND = [['#8fc06a', '#84b660'], ['#79b453', '#6fab4a'], ['#b9a55a', '#ae9a50'], ['#e9eef2', '#dfe6ec']];
+const LEAF = [['#f2a7c0', '#e889a8'], ['#3f8a3a', '#56a24a'], ['#d9632b', '#e8a03a'], ['#3e6b52', '#ffffff']];
+const ROOF = ['#c8433a', '#3d6fb0', '#2f8a5b', '#8a5a9e', '#d08a2a', '#5a4a40'];
+const SEARCH_BUDGET = 400000;   // 最短をさがす手数の上限
+// 上の上限では計算しきれない面の最短（時間をかけて一度だけ計算した値。ステージの作り方を変えたら計算しなおす）
+const PAR_FIX = { 22: 30, 23: 32, 26: 30, 27: 29, 30: 29 };
+
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+const save = JSON.parse(localStorage.getItem(SAVE) || '{"stars":{}}');
+let muted = !!save.muted;
+const EMPTY = 0, BLOCK = 1, HOUSE = 2;
+let W, H, map, deco, roof, start, path, par, proven, houses, stage = 1, done = false, cell, ox, oy, dragging = false, lastPt = null;
+let bike = null, fx = [], gotAt = {}, shake = 0;
+
+const rngOf = seed => () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const nb = i => { const x = i % W, y = i / W | 0, r = []; if (x > 0) r.push(i - 1); if (x < W - 1) r.push(i + 1); if (y > 0) r.push(i - W); if (y < H - 1) r.push(i + W); return r; };
+const man = (a, b) => Math.abs(a % W - b % W) + Math.abs((a / W | 0) - (b / W | 0));
+
+// ---- 音 ----
+let ac = null;
+function tone(f0, f1, dur, type, vol, delay = 0) {
+  if (muted) return;
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+}
+const sfx = {
+  step: n => tone(420 + Math.min(n, 40) * 9, 380 + Math.min(n, 40) * 9, .05, 'triangle', .07),
+  back: () => tone(300, 220, .06, 'triangle', .06),
+  bell: () => { tone(1568, 1560, .35, 'sine', .12); tone(2093, 2090, .3, 'sine', .06, .05); },
+  bad: () => tone(160, 120, .1, 'square', .04),
+  win: best => [523, 659, 784, 1047, ...(best ? [1319, 1568] : [])].forEach((f, i) => tone(f, f, .45, 'triangle', .13, i * .09)),
+};
+
+// ---- ステージづくり ----
+// でたらめに歩いた一筆の道をもとに、家と通れない所を決める（どのステージも必ず解ける）
+function makeStage(k) {
+  const rnd = rngOf(1000 + k * 7717), ri = n => rnd() * n | 0;
+  W = H = k <= 5 ? 5 : k <= 12 ? 6 : k <= 20 ? 7 : 8;
+  const want = Math.floor(W * H * .72);
+  let walk = [];
+  for (let t = 0; t < 300; t++) {
+    const s = ri(W * H), seen = new Set([s]); walk = [s];
+    while (walk.length < want) {
+      const cur = walk[walk.length - 1], opts = nb(cur).filter(j => !seen.has(j));
+      if (!opts.length) break;
+      opts.sort((a, b) => nb(a).filter(j => !seen.has(j)).length - nb(b).filter(j => !seen.has(j)).length);
+      const j = rnd() < .7 ? opts[0] : opts[ri(opts.length)];
+      seen.add(j); walk.push(j);
+    }
+    if (walk.length >= want) break;
+  }
+  map = new Array(W * H).fill(EMPTY); start = walk[0];
+  houses = Math.min(4 + Math.floor(k * .55), Math.floor(walk.length * .45));
+  const picks = walk.slice(1).map(i => [i, rnd()]).sort((a, b) => a[1] - b[1]).slice(0, houses).map(p => p[0]);
+  picks.forEach(i => map[i] = HOUSE);
+  const last = Math.max(...picks.map(i => walk.indexOf(i)));
+  const used = new Set(walk.slice(0, last + 1));
+  const blockRate = .45 + Math.min(k, 30) * .006;
+  for (let i = 0; i < W * H; i++) if (!used.has(i) && rnd() < blockRate) map[i] = BLOCK;
+  deco = map.map(() => rnd()); roof = map.map(() => ROOF[ri(ROOF.length)]);
+  const r = PAR_FIX[k] ? { len: PAR_FIX[k], proven: true } : shortest(last); par = r.len; proven = r.proven;
+  path = [start]; done = false; bike = null; fx = []; gotAt = {};
+  hud(); resize();
+}
+// 全部の家をまわる最短の道のり（深さ優先＋枝切り）。手数の上限をこえたら、見つけた中でいちばん短いもの
+function shortest(upper) {
+  const hs = map.map((v, i) => (v === HOUSE ? i : -1)).filter(i => i >= 0), seen = new Uint8Array(W * H), dist = new Int16Array(W * H), q = new Int16Array(W * H);
+  let best = upper, nodes = 0;
+  const go = (cur, len, left) => {
+    if (++nodes > SEARCH_BUDGET) return;
+    if (!left.length) { if (len < best) best = len; return; }
+    // まだ通っていないマスだけで行ける距離。行けない家があれば打ち切り
+    dist.fill(-1); dist[cur] = 0; let qh = 0, qt = 0; q[qt++] = cur;
+    while (qh < qt) { const c = q[qh++]; for (const j of nb(c)) if (dist[j] < 0 && !seen[j] && map[j] !== BLOCK) { dist[j] = dist[c] + 1; q[qt++] = j; } }
+    let lb = 0; for (const h of left) { if (dist[h] < 0) return; lb = Math.max(lb, dist[h]); }
+    if (len + lb >= best) return;
+    const opts = nb(cur).filter(j => !seen[j] && map[j] !== BLOCK);
+    opts.sort((a, b) => Math.min(...left.map(h => man(a, h))) - Math.min(...left.map(h => man(b, h))));
+    for (const j of opts) { seen[j] = 1; go(j, len + 1, map[j] === HOUSE ? left.filter(h => h !== j) : left); seen[j] = 0; }
+  };
+  seen[start] = 1; go(start, 0, hs);
+  return { len: best, proven: nodes <= SEARCH_BUDGET };
+}
+
+const delivered = () => path.filter(i => map[i] === HOUSE).length;
+function hud() {
+  document.getElementById('nm').textContent = `${stage}. ${NAMES[stage - 1]}`;
+  document.getElementById('dl').textContent = delivered();
+  document.getElementById('hs').textContent = houses;
+  document.getElementById('len').textContent = path.length - 1;
+  document.getElementById('par').textContent = par;
+  document.getElementById('mute').textContent = muted ? '🔇' : '🔊';
+}
+const persist = () => localStorage.setItem(SAVE, JSON.stringify(save));
+function check() {
+  if (delivered() < houses) return;
+  done = true; dragging = false;
+  const L = path.length - 1, best = L <= par, st = best ? 3 : L <= par + 4 ? 2 : 1;
+  save.stars[stage] = Math.max(save.stars[stage] || 0, st); persist();
+  const pick = a => a[(stage + L) % a.length];
+  setTimeout(() => {
+    sfx.win(best);
+    for (let n = 0; n < (best ? 70 : 30); n++) fx.push({ kind: 'confetti', x: innerWidth / 2, y: innerHeight * .35, vx: (Math.random() - .5) * 600, vy: -Math.random() * 500 - 100, c: ROOF[n % ROOF.length], t: 0 });
+    document.getElementById('wt').textContent = best ? pick(PRAISE_BEST) : pick(PRAISE);
+    document.getElementById('ws').textContent = '★'.repeat(st) + '☆'.repeat(3 - st);
+    document.getElementById('wm').innerHTML = best ? `<span class="medal">🏅 最短の ${par} マスで配達</span>` : '';
+    document.getElementById('wr').textContent = best ? '' : `道のり ${L}（最短は ${par}）。もっと短い道があるよ`;
+    document.getElementById('again').style.display = best ? 'none' : '';
+    document.getElementById('next').style.display = stage < STAGES ? '' : 'none';
+    show('win');
+  }, 700);
+}
+
+// マスに進む（1つ前のマスなら1歩もどる）
+function step(i) {
+  if (done || i < 0) return;
+  const end = path[path.length - 1];
+  if (i === end) return;
+  if (path.length > 1 && i === path[path.length - 2]) { const p = path.pop(); delete gotAt[p]; sfx.back(); hud(); return; }
+  if (!nb(end).includes(i)) return;
+  if (map[i] === BLOCK || path.includes(i)) { if (!shake) { sfx.bad(); shake = .15; } return; }
+  path.push(i); sfx.step(path.length);
+  if (map[i] === HOUSE) {
+    gotAt[i] = performance.now() / 1000; sfx.bell();
+    const [x, y] = center(i); fx.push({ kind: 'letter', x, y, t: 0 });
+  }
+  hud(); check();
+}
+
+// ---- 画面 ----
+function show(id) {
+  for (const p of ['title', 'win']) document.getElementById(p).style.display = p === id ? 'block' : 'none';
+  document.getElementById('hud').style.display = id === 'title' ? 'none' : 'flex';
+  document.getElementById('help').style.display = id ? 'none' : 'block';
+}
+function titleScreen() {
+  const el = document.getElementById('stages'); el.innerHTML = '';
+  for (let k = 1; k <= STAGES; k++) {
+    const b = document.createElement('button'), s = save.stars[k] || 0;
+    b.innerHTML = `<b>${k}</b>${NAMES[k - 1]}<small>${'★'.repeat(s)}</small>`;
+    b.disabled = !(k === 1 || save.stars[k - 1]);
+    b.onclick = () => { stage = k; makeStage(k); show(null); };
+    el.appendChild(b);
+  }
+  if (!n0) { stage = 1; makeStage(1); n0 = true; }
+  show('title');
+}
+let n0 = false;
+
+function resize() {
+  const dpr = devicePixelRatio || 1, w = innerWidth, h = innerHeight;
+  cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!W) return;
+  cell = Math.floor(Math.min((w - 40) / W, (h - 110) / H));
+  ox = (w - cell * W) / 2; oy = 60 + (h - 90 - cell * H) / 2;
+}
+const center = i => [ox + (i % W + .5) * cell, oy + ((i / W | 0) + .5) * cell];
+
+function rrect(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
+
+function drawHouse(i, x, y, s, now) {
+  const got = gotAt[i], k = got ? Math.min(1, (now - got) / .35) : 0, bounce = got ? Math.sin(k * Math.PI) * s * .08 : 0;
+  y -= bounce;
+  cx.fillStyle = 'rgba(0,0,0,.15)'; cx.beginPath(); cx.ellipse(x, y + s * .3 + bounce, s * .32, s * .07, 0, 0, 7); cx.fill();
+  cx.fillStyle = '#f6efdf'; rrect(x - s * .27, y - s * .06, s * .54, s * .34, s * .04); cx.fill();
+  cx.fillStyle = roof[i]; cx.beginPath(); cx.moveTo(x - s * .36, y - s * .03); cx.lineTo(x, y - s * .34); cx.lineTo(x + s * .36, y - s * .03); cx.closePath(); cx.fill();
+  cx.fillStyle = got ? '#ffd86a' : '#7a8ba0'; cx.fillRect(x + s * .06, y + s * .02, s * .12, s * .1);   // 窓（配達すると灯る）
+  cx.fillStyle = '#6b4a30'; cx.fillRect(x - s * .16, y + s * .08, s * .11, s * .2);
+  // ポスト
+  cx.fillStyle = got ? '#2d9b4f' : '#c8433a'; cx.fillRect(x + s * .3, y + s * .06, s * .08, s * .14); cx.fillRect(x + s * .33, y + s * .2, s * .02, s * .08);
+  if (got && k >= 1) { cx.fillStyle = '#2d9b4f'; cx.beginPath(); cx.arc(x + s * .28, y - s * .28, s * .11, 0, 7); cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = s * .03; cx.beginPath(); cx.moveTo(x + s * .23, y - s * .28); cx.lineTo(x + s * .27, y - s * .24); cx.lineTo(x + s * .33, y - s * .32); cx.stroke(); }
+}
+function drawBlock(i, x, y, s) {
+  const r = deco[i], se = SEASON(stage), lf = LEAF[se];
+  cx.fillStyle = 'rgba(0,0,0,.15)'; cx.beginPath(); cx.ellipse(x, y + s * .28, s * .28, s * .07, 0, 0, 7); cx.fill();
+  if (r < .2) {   // 池
+    cx.fillStyle = se === 3 ? '#cfe3f0' : '#5aa0c8'; cx.beginPath(); cx.ellipse(x, y + s * .05, s * .36, s * .26, 0, 0, 7); cx.fill();
+    cx.fillStyle = 'rgba(255,255,255,.5)'; cx.beginPath(); cx.ellipse(x - s * .1, y - s * .02, s * .1, s * .04, 0, 0, 7); cx.fill();
+  } else if (r < .32) {   // 岩
+    cx.fillStyle = '#9a958a'; cx.beginPath(); cx.ellipse(x, y + s * .1, s * .3, s * .2, 0, 0, 7); cx.fill();
+    cx.fillStyle = '#b8b3a7'; cx.beginPath(); cx.ellipse(x - s * .06, y + s * .04, s * .16, s * .1, 0, 0, 7); cx.fill();
+  } else {   // 木
+    cx.fillStyle = '#6b4a30'; cx.fillRect(x - s * .04, y + s * .02, s * .08, s * .24);
+    cx.fillStyle = lf[0]; cx.beginPath(); cx.arc(x, y - s * .06, s * .27, 0, 7); cx.fill();
+    cx.fillStyle = lf[1]; cx.beginPath(); cx.arc(x - s * .08, y - s * .14, s * .12, 0, 7); cx.arc(x + s * .1, y - s * .02, s * .08, 0, 7); cx.fill();
+  }
+}
+
+let lastT = 0;
+function draw(ts) {
+  const now = ts / 1000, dt = Math.min(.05, now - (lastT || now)); lastT = now;
+  const w = innerWidth, h = innerHeight, se = SEASON(stage);
+  cx.fillStyle = GROUND[se][0]; cx.fillRect(0, 0, w, h);
+  if (W && document.getElementById('title').style.display !== 'block') {
+    cx.save();
+    if (shake > 0) { shake = Math.max(0, shake - dt); cx.translate(Math.sin(now * 90) * 4 * shake / .15, 0); }
+    // 地面
+    rrect(ox - 10, oy - 10, cell * W + 20, cell * H + 20, 16); cx.fillStyle = GROUND[se][1]; cx.fill();
+    for (let i = 0; i < W * H; i++) {
+      const x = ox + (i % W) * cell, y = oy + (i / W | 0) * cell;
+      cx.fillStyle = map[i] === BLOCK ? GROUND[se][1] : ((i % W + (i / W | 0)) % 2 ? '#e8dcc0' : '#e1d4b6');
+      rrect(x + 2, y + 2, cell - 4, cell - 4, cell * .12); cx.fill();
+    }
+    // 道のり（舗装の帯＋白い点線）
+    const pts = path.map(center);
+    if (pts.length > 1) {
+      cx.lineCap = cx.lineJoin = 'round';
+      cx.strokeStyle = '#6e6658'; cx.lineWidth = cell * .42; cx.beginPath(); pts.forEach((p, k) => (k ? cx.lineTo(...p) : cx.moveTo(...p))); cx.stroke();
+      cx.strokeStyle = '#8a8172'; cx.lineWidth = cell * .34; cx.stroke();
+      cx.setLineDash([cell * .12, cell * .14]); cx.lineDashOffset = -now * cell * .5; cx.strokeStyle = '#fffbe9'; cx.lineWidth = cell * .05; cx.stroke(); cx.setLineDash([]);
+    }
+    for (let i = 0; i < W * H; i++) { const [x, y] = center(i); if (map[i] === BLOCK) drawBlock(i, x, y, cell); else if (map[i] === HOUSE) drawHouse(i, x, y, cell, now); }
+    // 郵便局
+    { const [x, y] = center(start), s = cell;
+      cx.fillStyle = 'rgba(0,0,0,.15)'; cx.beginPath(); cx.ellipse(x, y + s * .3, s * .36, s * .07, 0, 0, 7); cx.fill();
+      cx.fillStyle = '#f6efdf'; rrect(x - s * .32, y - s * .14, s * .64, s * .42, s * .05); cx.fill();
+      cx.fillStyle = '#c8433a'; rrect(x - s * .36, y - s * .3, s * .72, s * .18, s * .05); cx.fill();
+      cx.fillStyle = '#fff'; cx.font = `bold ${s * .17}px system-ui`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('〒', x, y - s * .21);
+      cx.fillStyle = '#c8433a'; cx.font = `bold ${s * .2}px system-ui`; cx.fillText('〒', x, y + s * .08); cx.textBaseline = 'alphabetic'; }
+    // 自転車（道の先へなめらかに進む）
+    const tgt = center(path[path.length - 1]);
+    if (!bike) bike = [...tgt];
+    bike[0] += (tgt[0] - bike[0]) * Math.min(1, dt * 16); bike[1] += (tgt[1] - bike[1]) * Math.min(1, dt * 16);
+    { const [x, y] = bike, s = cell, bob = Math.sin(now * 8) * s * .015;
+      cx.fillStyle = 'rgba(0,0,0,.2)'; cx.beginPath(); cx.ellipse(x, y + s * .2, s * .2, s * .05, 0, 0, 7); cx.fill();
+      cx.strokeStyle = '#2d2a22'; cx.lineWidth = s * .03; [-.1, .1].forEach(d => { cx.beginPath(); cx.arc(x + d * s, y + s * .12, s * .07, 0, 7); cx.stroke(); });
+      cx.strokeStyle = '#c8433a'; cx.lineWidth = s * .035; cx.beginPath(); cx.moveTo(x - s * .1, y + s * .12); cx.lineTo(x, y + s * .02); cx.lineTo(x + s * .1, y + s * .12); cx.stroke();
+      cx.fillStyle = '#3d6fb0'; rrect(x - s * .05, y - s * .14 + bob, s * .1, s * .14, s * .03); cx.fill();
+      cx.fillStyle = '#f2c9a0'; cx.beginPath(); cx.arc(x, y - s * .19 + bob, s * .055, 0, 7); cx.fill();
+      cx.fillStyle = '#2b3d5a'; cx.beginPath(); cx.arc(x, y - s * .21 + bob, s * .06, Math.PI, 0); cx.fill(); cx.fillRect(x - s * .07, y - s * .215 + bob, s * .14, s * .02);
+      cx.fillStyle = '#a0703a'; cx.fillRect(x + s * .03, y - s * .08 + bob, s * .08, s * .07); }
+    cx.restore();
+  }
+  // 手紙とかみふぶき
+  for (const f of fx) {
+    f.t += dt;
+    if (f.kind === 'letter') {
+      const a = 1 - f.t / .9, y = f.y - cell * .3 - f.t * cell * .8;
+      cx.globalAlpha = Math.max(0, a); cx.fillStyle = '#fffbe9'; cx.strokeStyle = '#c8433a'; cx.lineWidth = 2;
+      const s = cell * .26; cx.fillRect(f.x - s / 2, y - s * .35, s, s * .7); cx.strokeRect(f.x - s / 2, y - s * .35, s, s * .7);
+      cx.beginPath(); cx.moveTo(f.x - s / 2, y - s * .35); cx.lineTo(f.x, y); cx.lineTo(f.x + s / 2, y - s * .35); cx.stroke();
+      cx.fillStyle = '#c8433a'; cx.font = `bold ${cell * .16}px system-ui`; cx.textAlign = 'center'; cx.fillText('♥', f.x + s * .9, y - s * .6 + Math.sin(f.t * 10) * 3); cx.globalAlpha = 1;
+    } else {
+      f.vy += 900 * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+      cx.fillStyle = f.c; cx.save(); cx.translate(f.x, f.y); cx.rotate(f.t * 8 + f.vx); cx.fillRect(-5, -3, 10, 6); cx.restore();
+    }
+  }
+  fx = fx.filter(f => (f.kind === 'letter' ? f.t < .9 : f.t < 2.5));
+  requestAnimationFrame(draw);
+}
+
+// ---- 操作 ----
+const cellAtXY = (px, py) => { const x = Math.floor((px - ox) / cell), y = Math.floor((py - oy) / cell); return x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x; };
+const playing = () => W && document.getElementById('title').style.display !== 'block' && document.getElementById('win').style.display !== 'block';
+cv.addEventListener('pointerdown', e => {
+  if (!playing() || done) return;
+  const i = cellAtXY(e.clientX, e.clientY); if (i < 0) return;
+  cv.setPointerCapture(e.pointerId);
+  const k = path.indexOf(i);
+  if (k >= 0) { if (k < path.length - 1) { path.slice(k + 1).forEach(p => delete gotAt[p]); path.length = k + 1; sfx.back(); hud(); } }   // 道の途中を押したら、そこまでもどす
+  else step(i);
+  dragging = true; lastPt = [e.clientX, e.clientY];
+});
+// 速く動かしても飛ばないように、前の位置から細かく区切ってなぞる
+cv.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const [x0, y0] = lastPt, dx = e.clientX - x0, dy = e.clientY - y0, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (cell * .2)));
+  for (let k = 1; k <= n; k++) step(cellAtXY(x0 + dx * k / n, y0 + dy * k / n));
+  lastPt = [e.clientX, e.clientY];
+});
+addEventListener('pointerup', () => dragging = false);
+const undo = () => { if (!done && path.length > 1) { const p = path.pop(); delete gotAt[p]; sfx.back(); hud(); } };
+document.getElementById('undo').onclick = undo;
+document.getElementById('reset').onclick = () => { if (!done) { path = [start]; gotAt = {}; sfx.back(); hud(); } };
+document.getElementById('menu').onclick = titleScreen;
+document.getElementById('back').onclick = titleScreen;
+document.getElementById('again').onclick = () => { makeStage(stage); show(null); };
+document.getElementById('next').onclick = () => { stage++; makeStage(stage); show(null); };
+document.getElementById('mute').onclick = () => { muted = !muted; save.muted = muted; persist(); hud(); };
+addEventListener('keydown', e => { if (e.key === 'z' && (e.ctrlKey || e.metaKey)) undo(); });
+addEventListener('resize', resize);
+titleScreen(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>
