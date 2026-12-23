@@ -5,7 +5,8 @@
 
 ## サムネイル生成
 
-ゲームを実際にブラウザで起動して、その画面を `assets/thumbs/<id>.png` として保存します。
+ゲームを実際にブラウザで起動して、その画面を `assets/thumbs/<id>.webp` として保存します。
+（撮影自体はPNGで、最後に `webp.mjs` が変換してPNGを消します）
 
 ```sh
 cd tools
@@ -30,13 +31,13 @@ npm run thumbs                    # サムネイルが無いゲームだけ生�
 読み込み中の画面やタイトルだけの画面になっていないか確認してください。
 
 手で描いた画像を使いたいときは、このスクリプトを使わずに
-`assets/thumbs/<id>.png` に置くだけで構いません。
+`assets/thumbs/<id>.webp` に置くだけで構いません。
 
 ## 遊んでいる場面を撮る（shots.mjs）
 
 `npm run thumbs` は開いて待つだけなので、ほとんどのゲームでは**タイトル画面**が写ります。
 遊んでいる最中の絵が欲しいときは、`scenarios.mjs` に「ここまで操作してから撮る」手順を書いて
-`shots.mjs` で撮ります。保存先は同じ `assets/thumbs/<id>.png` です。
+`shots.mjs` で撮ります。保存先は同じ `assets/thumbs/<id>.webp` です。
 
 ```sh
 cd tools
@@ -84,3 +85,19 @@ python3 -m http.server 8080      # リポジトリのルートで
 ```
 
 実行後に `git status` で差分を確認してコミットしてください。
+
+## webp.mjs — サムネイルの WebP 変換
+
+一覧ページは `assets/thumbs/<id>.webp` を読みます。`thumbs.mjs` と `shots.mjs` は
+撮影のあとこれを自動で呼ぶので、**普段は手で動かす必要はありません**。
+
+手で描いた PNG を置いたときなど、変換だけしたいときに使います。
+
+```sh
+node webp.mjs           # assets/thumbs の .png を .webp にして、元の .png を消す
+node webp.mjs --keep    # .png も残す
+```
+
+変換には Playwright の Chromium に `canvas.toDataURL('image/webp')` をやらせています。
+cwebp などを別に入れなくて済むようにするためです。画質は 0.82 固定で、
+一覧カードは横300px程度なので見た目は変わりません。
