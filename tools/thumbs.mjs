@@ -14,6 +14,7 @@
  *   npm run thumbs -- <id> --wait 25000   読み込みが重いゲームは待ち時間を延ばす
  */
 import { chromium } from 'playwright';
+import { convertDir, report } from './webp.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync, mkdirSync, statSync, createReadStream } from 'node:fs';
@@ -57,7 +58,7 @@ const unknown = ids.filter(id => !games.some(g => g.id === id));
 if (unknown.length) { console.error(`games.json に無い id です: ${unknown.join(', ')}`); process.exit(2); }
 
 mkdirSync(OUT_DIR, { recursive: true });
-const hasThumb = g => !!g.thumb || existsSync(join(OUT_DIR, `${g.id}.png`));
+const hasThumb = g => !!g.thumb || existsSync(join(OUT_DIR, `${g.id}.webp`)) || existsSync(join(OUT_DIR, `${g.id}.png`));
 const targets = ids.length
   ? games.filter(g => ids.includes(g.id))                   // id 指定は常に撮り直す
   : games.filter(g => flags.force || !hasThumb(g));
@@ -113,7 +114,7 @@ for (const g of targets) {
     console.log(`${g.id}: 保存しました  ${kb}KB  canvas=${canvas}  待ち=${ms}ms`);
     note.forEach(n => console.log(`   ${n}`));
     /* 3Dゲームの画面は圧縮が効かず1MBを超えることがある。失敗ではないが、一覧の読み込みは重くなる */
-    if (statSync(out).size > BIG_PNG) console.log(`   ※ ${kb}KBと大きめです。一覧ページの読み込みが重くなるのが気になるなら、軽い画像に差し替えてください`);
+    if (statSync(out).size > BIG_PNG) console.log(`   ※ PNGは${kb}KBと大きめですが、このあと WebP に変換するので配信されるのはもっと小さくなります`);
     if (note.length) ng++;
   } catch (e) {
     console.log(`${g.id}: 失敗  ${String(e.message).split('\n')[0].slice(0, 100)}`);
@@ -121,6 +122,7 @@ for (const g of targets) {
   }
   await ctx.close();
 }
+report(await convertDir(browser));
 await browser.close();
 server.close();
 console.log(`\n完了: ${targets.length}件中 ${targets.length - ng}件が問題なし。画像は assets/thumbs/ に入っています。`);

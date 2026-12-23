@@ -171,4 +171,37 @@ export const SCENARIOS = {
     { at: [1199, 662] }, { wait: 2500 },   /* すこし寄る */
     { shot: 'play' },
   ]},
+
+  /* ふたりで搬入！えっさほいさ運送: タイトルのメニューしか写らないので、
+     ひとりで → 1-1 と進み、章のはじめの紙芝居を Space で飛ばして
+     荷物を運んでいる場面を撮る */
+  'furniture-move': { boot: 2500, steps: [
+    { text: 'ひとりで', nth: 0, wait: 2500 },
+    { click: 'button.card:not(.locked)', nth: 0, wait: 4000 },
+    { key: 'Space' }, { wait: 1200 },
+    { key: 'Space' }, { wait: 1500 },
+    { key: 'Space' }, { wait: 1500 },
+    { hold: 'KeyD', ms: 1500 },
+    { hold: 'KeyD', ms: 1500 },
+    { hold: 'KeyW', ms: 900 },
+    { wait: 800 },
+    { shot: 'play' },
+  ]},
+
+  /* ちょうちんラリー: 遊び方の説明パネルしか写らないので、ひとりで走って
+     スタートの演習表示が消えたあとのレース中を撮る。
+     ヘッドレスは3Dの描画が遅く、カウントダウンも実時間どおりには進まない */
+  'chochin-rally': { boot: 3000, steps: [
+    { click: '#go', wait: 20000 },
+    { wait: 15000 },
+    { hold: 'ArrowUp', ms: 3000 },
+    { hold: 'ArrowUp', ms: 3000 },
+    { hold: 'ArrowUp', ms: 3000 },
+    { hold: 'ArrowUp', ms: 3000 },
+    { hold: 'ArrowUp', ms: 3000 },
+    { hold: 'ArrowUp', ms: 3000 },
+    { hold: 'ArrowUp', ms: 3000 },
+    { hold: 'ArrowUp', ms: 3000 },
+    { shot: 'play' },
+  ]},
 };

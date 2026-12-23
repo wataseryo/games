@@ -4,6 +4,7 @@
  *   node shots.mjs --dry <id>               _shots/<id>-*.png に試し撮りだけする
  */
 import { chromium } from 'playwright';
+import { convertDir, report } from './webp.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync, mkdirSync, statSync, createReadStream } from 'node:fs';
@@ -89,4 +90,5 @@ for (const g of targets) {
   }
   await ctx.close();
 }
+if (!dry) report(await convertDir(browser));   /* 試し撮りは PNG のまま見る */
 await browser.close(); server.close();
