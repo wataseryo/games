@@ -1,0 +1,7 @@
+# Cloudflare Pages 用のレスポンスヘッダ設定。
+# ゲームは inline script / importmap / CDN / WebRTC を使うため、
+# それらを壊さない範囲の安全なヘッダだけを入れている。
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
