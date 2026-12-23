@@ -1,7 +1,9 @@
 # あそびば
 
 ブラウザだけで遊べる自作ゲームのポータル。
-公開URL: **https://wataseryo.github.io/games/**
+公開URL: **https://asobiba-game.pages.dev/**
+
+> 旧URL `https://wataseryo.github.io/games/` は当面残していますが、開くと新URLへ自動転送されます。
 
 一覧に出る内容（タイトル・説明・人数など）は **`games.json` だけ** が情報源です。
 `index.html` は `games.json` を読んで並べるだけなので、**ゲームが増えてもHTMLを書き換える必要はありません**。
@@ -19,9 +21,11 @@
 .
 ├── index.html            # 一覧ページ（ゲーム固有の文言は一切書かない）
 ├── games.json            # ★ ゲーム定義ファイル（唯一の真実源）
+├── _headers              # Cloudflare Pages のレスポンスヘッダ設定
 ├── assets/
 │   ├── style.css         # 一覧の見た目
 │   ├── portal.js         # games.json を読んでカードを描画する
+│   ├── ogp.png           # SNSに貼ったときのカード画像（1200x630）
 │   └── thumbs/           # サムネイル画像（<id>.png）
 ├── games/                # 同梱ゲームの置き場（games/<id>/）
 └── tools/                # 運用スクリプト（サイトの公開には不要）
@@ -35,17 +39,22 @@
 
 ```json
   {
-    "id": "betsuhan3d",
-    "title": "別班 特務作戦 3D",
+    "id": "sample-game",
+    "title": "ゲームの表示名",
     "description": "1〜2行の紹介文。何をするゲームで、どこが面白いか。",
     "type": "external",
-    "play": "https://wataseryo.github.io/betsuhan3d/",
+    "play": "https://example.com/sample-game/",
     "players": "1〜4人",
     "online": true,
     "controls": "キーボード＋マウス",
     "mobile": "PC推奨"
   }
 ```
+
+> 外部ゲームのURLはカードを押した人にそのまま見えます。公開URLを揃えたいときは、
+> 本体を `games/<id>/` に置いて同梱ゲーム（B）にするほうがきれいです。
+> 「別班 特務作戦 3D」は単体リポジトリもありますが、この方針で同梱に切り替えてあり、
+> 取り込みは `./tools/sync-betsuhan3d.sh` で行います。
 
 ### B. 同梱ゲームを追加する（2ステップ）
 
@@ -142,8 +151,29 @@ python3 -m http.server 8080
 
 ## 公開
 
-`main` ブランチのルートを GitHub Pages で配信しています。`main` に push すれば反映されます。
-ビルド・npm は不要です（`tools/` だけは手元で使うときに `npm install` しますが、公開には関係しません）。
+`main` ブランチのルートを **Cloudflare Pages**（プロジェクト名 `asobiba-game`）で配信しています。
+`main` に push すれば自動で反映されます。ビルド・npm は不要です
+（`tools/` だけは手元で使うときに `npm install` しますが、公開には関係しません）。
+
+GitHub Pages も当面そのまま残してありますが、`index.html` の先頭のスクリプトで
+`wataseryo.github.io` を開いた人は新URLへ転送されます。旧URLを完全にたたむときは
+リポジトリの Settings → Pages で配信を止めてください。
+
+### SNS用のカード画像
+
+`assets/ogp.png`（1200x630）が、リンクを貼ったときに出るサムネイルです。
+作り直したいときは、簡易サーバーを立てて `tools/ogp-card.html` を開き、
+1200x630 で撮って `assets/ogp.png` に上書きしてください。
+
+```sh
+python3 -m http.server 8080
+# → http://127.0.0.1:8080/tools/ogp-card.html を 1200x630 で撮る
+```
+
+本数（「ゲーム24本」の部分）は `games.json` から自動で入るので、
+ゲームを増やしたら撮り直すだけで数字が合います。
+カードに並ぶサムネイルを差し替えたいときは `tools/ogp-card.html` の末尾の
+`<img>` の並びを書き換えてください。
 
 ## 注意
 
