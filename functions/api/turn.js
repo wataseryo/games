@@ -10,7 +10,7 @@
  * に Secret として登録しておくこと。
  *
  *   METERED_API_KEY … Metered の credential の API Key（必須）
- *   METERED_APP     … アプリのサブドメイン（任意。既定 chochin-rally）
+ *   METERED_APP     … アプリのサブドメイン（任意。既定 asobiba）
  *
  * 未設定でも 503 を返すだけで落ちない。ゲーム側は STUN だけで動く
  * （同じ回線同士や、ふつうの家庭回線同士なら それでつながる）。
@@ -24,7 +24,7 @@
  * 別のサービスに替えたくなったときも、直すのはこのファイルだけ。
  */
 
-const DEFAULT_APP = 'chochin-rally';
+const DEFAULT_APP = 'asobiba';
 const CACHE_SECONDS = 1800;   /* 叩きすぎないよう30分は同じものを使い回す */
 
 function json(body, status, maxAge) {
