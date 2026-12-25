@@ -25,6 +25,16 @@
  * 変わります。壁を向いていたり まっ暗だったりしたら、撮り直してください。
  */
 export const SCENARIOS = {
+  /* いろかど: 席の設定で自分の席も CPU にして自動で打たせ、盤に角つなぎが育ったところ */
+  'iro-kado': { boot: 2500, viewport: [1000, 700], steps: [
+    { click: '#btn-start', wait: 1200 },
+    { click: '#player-rows [data-role="type"] button[data-v="cpu"]', nth: 0, wait: 800 },
+    { click: '#btn-setup-go', wait: 2500 },
+    { text: 'わかった', wait: 1500 },      /* 初回だけ出る「あそびかた」を閉じる */
+    { wait: 18000 },
+    { shot: 'play' },
+  ]},
+
   /* ころころダイス便: ステージ1を開いて1手転がす */
   'dice-delivery': { boot: 3000, viewport: [860, 484], steps: [
     { text: 'ステージ', wait: 1500 },
