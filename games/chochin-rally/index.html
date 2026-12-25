@@ -1384,8 +1384,8 @@ const NET_VERSION=18,PEERJS_URL='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/
 // 中継（TURN）：Metered の Open Relay（無料の 500MB プラン・カード登録なし。経緯44 でユーザーが許可）。
 // このキーで できるのは「中継の合言葉をもらう」ことだけ。公開ページから見えてしまうので、悪用されたら Metered の管理画面で作り直して入れかえる。
 // 取れないとき（上限・回線）は STUN だけで つなぐ（直接つながる組み合わせなら そのまま遊べる）。
-const TURN_CRED_URL='https://chochin-rally.metered.live/api/v1/turn/credentials?apiKey=90c081cef198828f2a1f2bfd4464023c53ce',TURN_FETCH_TIMEOUT_MS=4000,
- ICE_FALLBACK=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.relay.metered.ca:80'}];
+const TURN_CRED_URL='/api/turn',TURN_FETCH_TIMEOUT_MS=4000,
+ ICE_FALLBACK=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
 // PeerJS の ID の接頭辞（公開サーバーは世界中で ID を共有するので、他のアプリとぶつからないように）・部屋コードの長さ（ランダム5＋チェック1）・
 // 使う文字（Crockford Base32。I L O U なし）・チェック文字の種・ID が使用中のときに作り直す回数
 const PEER_PREFIX='lantern-rally-v1-',ROOM_CODE_LEN=6,ROOM_ALPHA='0123456789ABCDEFGHJKMNPQRSTVWXYZ',ROOM_CHECK_SALT='LRROOM',ROOM_ID_RETRY=3;
@@ -9663,13 +9663,13 @@ function peerLibDone(){clearTimeout(peerLib.timer);const w=peerLib.wait;peerLib.
 
 /* PeerJS のエラーの種類 → 案内の種類（design.md 9.2） */
 const PEER_ERR={'browser-incompatible':'incompatible','peer-unavailable':'notfound','unavailable-id':'idtaken',network:'server','server-error':'server','socket-error':'server','socket-closed':'server','ssl-unavailable':'server'};
-/* 中継の合言葉（iceServers）を Metered からもらう。1回もらえたら そのページの間は使い回す。
+/* 中継の合言葉（iceServers）を このサイトの /api/turn からもらう。1回もらえたら そのページの間は使い回す。
    待つのは TURN_FETCH_TIMEOUT_MS まで。だめなら ICE_FALLBACK（STUN だけ）で進める */
 let iceCache=null;
 function fetchIceServers(cb){if(iceCache)return cb(iceCache);let done=false;
  const fin=list=>{if(done)return;done=true;if(list)iceCache=list;cb(list||ICE_FALLBACK)};
  const timer=setTimeout(()=>fin(null),TURN_FETCH_TIMEOUT_MS);
- try{fetch(TURN_CRED_URL).then(r=>r.ok?r.json():null).then(j=>{clearTimeout(timer);fin(Array.isArray(j)&&j.length?j:null)}).catch(()=>{clearTimeout(timer);fin(null)})}
+ try{fetch(TURN_CRED_URL).then(r=>r.ok?r.json():null).then(j=>{clearTimeout(timer);const a=j&&j.iceServers;fin(Array.isArray(a)&&a.length?a:null)}).catch(()=>{clearTimeout(timer);fin(null)})}
  catch(e){clearTimeout(timer);fin(null)}}
 /* トランスポート（PeerJS 版）。DataConnection は1本、文字列（JSON）をそのまま送る（serialization:'raw'。長さを先に確かめられるように） */
 function peerTransport(ev,Peer){let peer=null,dead=false;
