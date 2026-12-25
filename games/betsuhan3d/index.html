@@ -82,9 +82,9 @@ html,body{margin:0;height:100%;background:#07080c;color:var(--ink);font:15px/1.5
 <script src="lib/peerjs.min.js"></script>
 <script type="module">
 import * as THREE from 'three';
-import {GLTFLoader} from './lib/GLTFLoader.js';
 import {clone as skClone} from './lib/SkeletonUtils.js';
 import {mergeGeometries} from './lib/BufferGeometryUtils.js';
+import {buildOperative, buildClips} from './operative.js';
 {
 const $=s=>document.querySelector(s);
 const stage=$('#stage'),ui=$('#ui'),uc=ui.getContext('2d'),ov=$('#ov'),mm=$('#mm'),mc=mm.getContext('2d');
@@ -1408,25 +1408,13 @@ function frame(now){navBudget=4;const raw=now-last,dt=Math.min(.05,raw/1000);las
   requestAnimationFrame(frame)}
 window.__game={go,menu,get S(){return S},cams,mkChar:(f,a)=>mkChar(f,a,scene),THREE,get R(){return renderer},DR,get GB(){return GB},NET,netJoin,netCreate,get NR(){return NR},get AC(){return AC},findPath:(a,b,c,d)=>findPath(a,b,c,d),wallsAt:(x,y,r)=>S.walls.filter(w=>x>w.x-r&&x<w.x+w.w+r&&y>w.y-r&&y<w.y+w.h+r).length,MISSIONS};
 
-(async()=>{
-  /* モデルは soldier.json(glTF)に同梱。data: URL の読み込みは表示枠の制限で止まるため、自前で GLB に組み直して解析する */
-  const show=(l,t)=>{$('#lbar').style.width=Math.min(100,l/t*100)+'%';$('#ltxt').textContent=`3Dモデルを読み込み中… ${(l/1048576).toFixed(1)} / ${(t/1048576).toFixed(1)} MB`};
-  try{
-    const res=await fetch('soldier.json');if(!res.ok)throw new Error('HTTP '+res.status);
-    const total=+res.headers.get('content-length')||2763029,rd=res.body.getReader(),parts=[];let got=0;
-    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;show(got,total)}
-    const all=new Uint8Array(got);let o=0;for(const q of parts){all.set(q,o);o+=q.length}
-    const j=JSON.parse(new TextDecoder().decode(all)),b64=j.buffers[0].uri.split(',')[1];delete j.buffers[0].uri;
-    $('#ltxt').textContent='3Dモデルを展開中…';await new Promise(r=>setTimeout(r,30));
-    const bs=atob(b64),bin=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)bin[i]=bs.charCodeAt(i);
-    let js=new TextEncoder().encode(JSON.stringify(j));const jp=(4-js.length%4)%4,bp=(4-bin.length%4)%4;
-    const jl=js.length+jp,bl=bin.length+bp,glb=new Uint8Array(12+8+jl+8+bl),dv=new DataView(glb.buffer);
-    dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,glb.length,true);
-    dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);glb.set(js,20);for(let i=0;i<jp;i++)glb[20+js.length+i]=0x20;
-    const bo=20+jl;dv.setUint32(bo,bl,true);dv.setUint32(bo+4,0x004E4942,true);glb.set(bin,bo+8);
-    new GLTFLoader().parse(glb.buffer,'',g=>{GL=g;menu();requestAnimationFrame(frame)},e=>{console.error(e);$('#ltxt').textContent='3Dモデルを展開できませんでした: '+(e&&e.message||e)})
-  }catch(e){console.error(e);$('#ltxt').textContent='3Dモデルを読み込めませんでした: '+(e&&e.message||e)}
-})();
+/* 人型モデルは operative.js がコードから組み立てる。外部の3D素材を使っていないので
+   ダウンロードも展開も要らず、起動が速い。GL は {scene, animations} の形で、
+   以前 glTF を読んでいたときと同じように mkChar から使われる */
+try{
+  GL={scene:buildOperative(),animations:buildClips()};
+  menu();requestAnimationFrame(frame);
+}catch(e){console.error(e);$('#ltxt').textContent='3Dモデルを組み立てられませんでした: '+(e&&e.message||e)}
 }
 </script>
 </body></html>
