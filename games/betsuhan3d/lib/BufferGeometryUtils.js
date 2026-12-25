@@ -1,3 +1,9 @@
+/**
+ * @license
+ * Copyright 2010-2024 Three.js Authors
+ * SPDX-License-Identifier: MIT
+ * three.js r170 の examples/jsm より。全文は three-LICENSE.txt
+ */
 import {
 	BufferAttribute,
 	BufferGeometry,
