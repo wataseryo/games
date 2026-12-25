@@ -884,7 +884,13 @@ const STUNS=['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stu
 function turnCfg(){const u=String(OPT.tUrl||'').trim();if(!u)return null;
   const urls=u.split(/[,\s]+/).filter(Boolean).map(s=>/^turns?:/i.test(s)?s:'turn:'+s);if(!urls.length)return null;
   const o={urls},n=String(OPT.tUser||'').trim();if(n){o.username=n;o.credential=String(OPT.tPass||'')}return o}
-function iceServers(){const a=[{urls:STUNS.slice()}],t=turnCfg();if(t)a.push(t);return a}
+/* このサイトの /api/turn から中継サーバー(TURN)の資格情報をもらっておく。
+   読み込み時に一度だけ取りにいき、間に合わなければ STUN だけで進む。
+   画面の「TURNサーバー(任意)」欄に手で入れた分は、こちらより優先して足される。 */
+let autoTurn=null;
+(function(){try{fetch('/api/turn').then(r=>r.ok?r.json():null).then(j=>{
+  const a=j&&j.iceServers;if(Array.isArray(a)&&a.length)autoTurn=a}).catch(()=>{})}catch(e){}})();
+function iceServers(){const a=[{urls:STUNS.slice()}],t=turnCfg();if(autoTurn)a.push(...autoTurn);if(t)a.push(t);return a}
 /* PeerJS(WebRTC)で claude の room と同じ形の部屋を作る。隊長のブラウザが中継役になる。 */
 function peerRoom(){const P=window.peerjs&&window.peerjs.Peer;if(!P)return null;const PID=c=>'betsuhan3d-'+c;
  return {join:(code,role)=>new Promise((res,rej)=>{
