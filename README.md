@@ -1,7 +1,9 @@
 # あそびば
 
 ブラウザだけで遊べる自作ゲームのポータル。
-公開URL: **https://wataseryo.github.io/games/**
+公開URL: **https://asobiba-game.pages.dev/**
+
+> 旧URL `https://wataseryo.github.io/games/` は当面残していますが、開くと新URLへ自動転送されます。
 
 一覧に出る内容（タイトル・説明・人数など）は **`games.json` だけ** が情報源です。
 `index.html` は `games.json` を読んで並べるだけなので、**ゲームが増えてもHTMLを書き換える必要はありません**。
@@ -19,11 +21,14 @@
 .
 ├── index.html            # 一覧ページ（ゲーム固有の文言は一切書かない）
 ├── games.json            # ★ ゲーム定義ファイル（唯一の真実源）
+├── _headers              # Cloudflare Pages のレスポンスヘッダ設定
 ├── assets/
 │   ├── style.css         # 一覧の見た目
 │   ├── portal.js         # games.json を読んでカードを描画する
-│   └── thumbs/           # サムネイル画像（<id>.png）
+│   ├── ogp.png           # SNSに貼ったときのカード画像（1200x630）
+│   └── thumbs/           # サムネイル画像（<id>.webp）
 ├── games/                # 同梱ゲームの置き場（games/<id>/）
+├── functions/            # Cloudflare Pages Functions（/api/turn だけ）
 └── tools/                # 運用スクリプト（サイトの公開には不要）
 ```
 
@@ -35,17 +40,22 @@
 
 ```json
   {
-    "id": "betsuhan3d",
-    "title": "別班 特務作戦 3D",
+    "id": "sample-game",
+    "title": "ゲームの表示名",
     "description": "1〜2行の紹介文。何をするゲームで、どこが面白いか。",
     "type": "external",
-    "play": "https://wataseryo.github.io/betsuhan3d/",
+    "play": "https://example.com/sample-game/",
     "players": "1〜4人",
     "online": true,
     "controls": "キーボード＋マウス",
     "mobile": "PC推奨"
   }
 ```
+
+> 外部ゲームのURLはカードを押した人にそのまま見えます。公開URLを揃えたいときは、
+> 本体を `games/<id>/` に置いて同梱ゲーム（B）にするほうがきれいです。
+> 「別班 特務作戦 3D」は単体リポジトリもありますが、この方針で同梱に切り替えてあり、
+> 取り込みは `./tools/sync-betsuhan3d.sh` で行います。
 
 ### B. 同梱ゲームを追加する（2ステップ）
 
@@ -102,7 +112,7 @@ games/
 | `tags` | 任意 | ジャンルの配列（例: `["対戦", "2D"]`）。将来の絞り込み用 |
 | `released` | 任意 | 公開日（`"2026-12-12"`） |
 | `playtime` | 任意 | 想定プレイ時間（例: `"5分"`） |
-| `thumb` | 任意 | サムネイル画像のパス。省略すると `assets/thumbs/<id>.png` を探す |
+| `thumb` | 任意 | サムネイル画像のパス。省略すると `assets/thumbs/<id>.webp` を探す |
 | `thumbWait` | 任意 | サムネイル生成時の待ち時間（ミリ秒）。読み込みが重いゲームだけ指定する。表示には影響しない |
 
 `title` と `play` が欠けているエントリは一覧に出ず、ページ上部に警告が表示されます。
@@ -112,8 +122,12 @@ games/
 一覧カードの画像です。**任意**で、無くても色付きのタイルで代替表示されるためカードは崩れません。
 ただし有るほうが断然見栄えがします。
 
-置き場所は `assets/thumbs/<id>.png`（`games.json` の `thumb` でパスを指定することもできます）。
+置き場所は `assets/thumbs/<id>.webp`（`games.json` の `thumb` でパスを指定することもできます）。
 手で描いた画像をそこに置くだけでも構いません。
+
+**WebP にしているのは容量のため**です。3Dゲームの画面はPNGだと1枚1MBを超えることがあり、
+24本ぶんで11MBありました。WebP にして全部で1〜2MB程度に収まっています。
+`tools/` のスクリプトは撮影のあと自動で WebP に変換するので、普段は意識しなくて構いません。
 
 ゲーム画面から自動で撮りたいときは `tools/` のスクリプトを使います。
 
@@ -142,8 +156,79 @@ python3 -m http.server 8080
 
 ## 公開
 
-`main` ブランチのルートを GitHub Pages で配信しています。`main` に push すれば反映されます。
-ビルド・npm は不要です（`tools/` だけは手元で使うときに `npm install` しますが、公開には関係しません）。
+`main` ブランチのルートを **Cloudflare Pages**（プロジェクト名 `asobiba-game`）で配信しています。
+`main` に push すれば自動で反映されます。ビルド・npm は不要です
+（`tools/` だけは手元で使うときに `npm install` しますが、公開には関係しません）。
+
+GitHub Pages も当面そのまま残してありますが、`index.html` の先頭のスクリプトで
+`wataseryo.github.io` を開いた人は新URLへ転送されます。旧URLを完全にたたむときは
+リポジトリの Settings → Pages で配信を止めてください。
+
+### SNS用のカード画像
+
+`assets/ogp.png`（1200x630）が、リンクを貼ったときに出るサムネイルです。
+作り直したいときは、簡易サーバーを立てて `tools/ogp-card.html` を開き、
+1200x630 で撮って `assets/ogp.png` に上書きしてください。
+
+```sh
+python3 -m http.server 8080
+# → http://127.0.0.1:8080/tools/ogp-card.html を 1200x630 で撮る
+```
+
+本数（「ゲーム24本」の部分）は `games.json` から自動で入るので、
+ゲームを増やしたら撮り直すだけで数字が合います。
+カードに並ぶサムネイルを差し替えたいときは `tools/ogp-card.html` の末尾の
+`<img>` の並びを書き換えてください。
+
+## オンライン対戦の中継サーバー（TURN）
+
+部屋コードで離れた相手と遊ぶゲームは WebRTC の P2P でつながります。ただし
+スマホ回線や会社・学校の Wi-Fi のようにお互いの住所が隠れている回線同士では、
+**中継サーバー（TURN）が無いと原理的につながりません**。
+
+`functions/api/turn.js` が `/api/turn` でその資格情報を返します。中身は
+[Metered](https://www.metered.ca/) で、**クレジットカードの登録が要らない**のが
+選んだ理由です。鍵はリポジトリに置かず、Pages のシークレットから読みます。
+
+**無料枠は 500MB/月**（2026-12-25 にダッシュボードで確認。月次リセット）。中継が
+100kbps なら月およそ11時間、300kbps なら4時間ほどの計算です。TURN は直接つながらな
+かったときだけ使われるので実消費はこれより少なくなりますが、**常用するには小さい枠**
+だと見ておいてください。
+
+> Cloudflare Realtime TURN は無料枠が 1,000GB/月 と桁違いに大きいのですが、
+> 有効化にカード登録が必須だったので見送りました。乗り換えたくなったときは
+> `functions/api/turn.js` だけ直せば済みます（ゲーム側は触らなくていい）。
+
+### 設定（最初の1回だけ）
+
+1. [Metered](https://www.metered.ca/) で **TURN Server → Credentials → Create Credential**
+   を作り、**API Key** をコピーする
+2. Pages プロジェクト `asobiba-game` の **Settings → Variables and secrets** に、
+   **Secret** として登録する
+
+   | 名前 | 必須 | 中身 |
+   |---|---|---|
+   | `METERED_API_KEY` | 必須 | credential の API Key |
+   | `METERED_APP` | 任意 | アプリのサブドメイン（既定 `asobiba`） |
+
+**未設定でも壊れません。** `/api/turn` が 503 を返し、ゲームは STUN だけで動きます
+（同じ回線同士や、ふつうの家庭回線同士なら それでつながります）。
+
+無料枠はハードキャップで**超過課金はありません**。使い切っても中継が止まるだけです。
+使われすぎたときは Metered で credential を作り直してシークレットを入れ替えるだけで
+済みます。**ゲームのコードを触る必要はありません。**
+
+### 使っているゲーム
+
+| ゲーム | 使い方 |
+|---|---|
+| ちょうちんラリー | 部屋を作る/入るときに取りにいく |
+| 別班 特務作戦 3D | 読み込み時に取りにいく。画面の「TURNサーバー(任意)」欄に手で入れた分も併用する |
+| ぶつかりコマ相撲 | 読み込み時に取りにいく |
+| となり町の花火大会 | 読み込み時に取りにいく |
+
+どれも取れなければ STUN だけで進む作りなので、`/api/turn` が落ちていても
+ゲームが起動しなくなることはありません。
 
 ## 注意
 

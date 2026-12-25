@@ -12,18 +12,29 @@
   var KS = root.KomaSumo = root.KomaSumo || {};
   var C = KS.C, Codes = KS.Codes, Proto = KS.NetProto;
 
-  // ICE（STUN/TURN）は PeerJS 1.5.5 の既定をそのまま使う（Google の STUN と、PeerJS 運営の無料 TURN。ユーザー承認済み）。
-  // TURN があると、P2P で直接つながらない回線（会社・学校の Wi-Fi など）でも中継でつながる。
+  // ICE（STUN/TURN）。TURN があると、P2P で直接つながらない回線（会社・学校の Wi-Fi、
+  // スマホ回線など）でも中継でつながる。PeerJS 1.5.5 の既定に入っている TURN は
+  // すでに無くなっているので、このサイトの /api/turn から資格情報をもらって足す。
+  // 間に合わなければ STUN だけで進む（同じ回線同士や ふつうの家庭回線同士なら それでつながる）。
   // 開発用: ?ice=relay で TURN 経由だけに絞る（中継でつながるかの確認用）
-  var PEER_OPTIONS = { debug: 0 };
+  var STUNS = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
+  var autoTurn = null;
+  try {
+    root.fetch('/api/turn').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var a = j && j.iceServers;
+      if (a && a.length) autoTurn = a;
+    }).catch(function () { /* 取れなければ STUN だけで進む */ });
+  } catch (e) { /* fetch が無い環境 */ }
+
   var relayOnly = false;
+  function iceServers() {
+    var list = [{ urls: STUNS.slice() }];
+    if (autoTurn) list = list.concat(autoTurn);
+    return list;
+  }
   function peerOptions() {
-    if (!relayOnly) return PEER_OPTIONS;
-    var util = root.peerjs && root.peerjs.util;
-    var base = (util && util.defaultConfig) || {};
-    var cfg = {};
-    for (var key in base) cfg[key] = base[key];
-    cfg.iceTransportPolicy = 'relay';
+    var cfg = { iceServers: iceServers() };
+    if (relayOnly) cfg.iceTransportPolicy = 'relay';
     return { debug: 0, config: cfg };
   }
   function setRelayOnly(on) { relayOnly = !!on; }

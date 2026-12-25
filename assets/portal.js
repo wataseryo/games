@@ -8,7 +8,7 @@
  *
  * サムネイル:
  *   1) games[].thumb があればそれ
- *   2) 無ければ assets/thumbs/<id>.png
+ *   2) 無ければ assets/thumbs/<id>.webp
  *   3) それも無ければ id から決まる色のグラデーション + タイトル頭文字
  */
 (function () {
@@ -16,7 +16,7 @@
 
   var DEFINITION_FILE = 'games.json';
   var THUMB_DIR = 'assets/thumbs/';
-  var THUMB_EXT = '.png';
+  var THUMB_EXT = '.webp';
   var ROW_LIMIT = 14;          /* 横スクロール行に並べる最大枚数 */
   var NEW_DAYS = 14;           /* 「NEW」を付ける公開日の新しさ（日） */
 

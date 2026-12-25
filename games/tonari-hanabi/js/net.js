@@ -2,7 +2,7 @@
  * net.js — PeerJS の包み。部屋を作る・入る・送る・受ける。
  *
  * - PeerJS は「離れた友達と」を選んで load() を呼ぶまで読み込まない（1台で遊ぶ限り、通信は一切しない）
- * - PeerJS の既定のサーバーと、既定の接続の設定をそのまま使う。送るのは netproto.js にある種類だけ
+ * - シグナリングは PeerJS の既定のサーバー。中継(TURN)だけは /api/turn からもらう。送るのは netproto.js にある種類だけ
  * - 届いたものは NetProto.validate を通してから渡す
  * - ?netsim=lat:100,jitter:20,loss:5 … 送る手前でわざと遅らせる（確認用）
  */
@@ -14,6 +14,23 @@
   const LIB_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
   const LIB_SRI = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu';
   const CONNECT = { reliable: true, serialization: 'json' };
+
+  // ICE（STUN/TURN）。直接つながらない回線（会社や学校の Wi-Fi、スマホ回線など）では
+  // 中継サーバー(TURN)が要る。PeerJS の既定に入っている TURN はすでに無くなっているので、
+  // このサイトの /api/turn から資格情報をもらって足す。間に合わなければ STUN だけで進む。
+  const STUNS = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
+  let autoTurn = null;
+  try {
+    root.fetch('/api/turn').then(r => (r.ok ? r.json() : null)).then(j => {
+      const a = j && j.iceServers;
+      if (a && a.length) autoTurn = a;
+    }).catch(() => { /* 取れなければ STUN だけで進む */ });
+  } catch (e) { /* fetch が無い環境 */ }
+  function peerOptions() {
+    let list = [{ urls: STUNS.slice() }];
+    if (autoTurn) list = list.concat(autoTurn);
+    return { debug: 0, config: { iceServers: list } };
+  }
   const RECONNECT_MS = 1500, MESSAGES_PER_SEC = 400;
   const netsim = Proto.parseNetsim((/[?&]netsim=([^&]*)/.exec(root.location.search) || [])[1]);
 
@@ -89,7 +106,7 @@
     function create() {
       tries++;
       let peer;
-      try { h.code = Codes.random(); peer = h.peer = new root.Peer(C.PEER_ID_PREFIX + h.code, { debug: 0 }); } catch (e) { root.setTimeout(function () { fail('unsupported'); }, 0); return; }
+      try { h.code = Codes.random(); peer = h.peer = new root.Peer(C.PEER_ID_PREFIX + h.code, peerOptions()); } catch (e) { root.setTimeout(function () { fail('unsupported'); }, 0); return; }
       openTimer = root.setTimeout(function () { if (!opened) fail('server'); }, C.SERVER_TIMEOUT_MS);
       peer.on('open', function () {
         if (h.dead || peer !== h.peer) return;
@@ -127,7 +144,7 @@
     let peer = null, ok = false, timer = 0;
     function close() { j.dead = true; root.clearTimeout(timer); destroyPeer(peer); }
     function fail(kind) { if (j.dead || ok) return; close(); on.fail(kind); }
-    try { peer = new root.Peer({ debug: 0 }); } catch (e) { root.setTimeout(function () { fail('unsupported'); }, 0); return j; }
+    try { peer = new root.Peer(peerOptions()); } catch (e) { root.setTimeout(function () { fail('unsupported'); }, 0); return j; }
     timer = root.setTimeout(function () { fail('server'); }, C.SERVER_TIMEOUT_MS);
     peer.on('open', function () {
       if (j.dead || ok) return;
