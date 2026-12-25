@@ -25,6 +25,13 @@
  * 変わります。壁を向いていたり まっ暗だったりしたら、撮り直してください。
  */
 export const SCENARIOS = {
+  /* 別班3D: 最初の作戦に出撃して、夜の拠点に立つ場面。3Dの読み込みが重いので待ちを長めに取る */
+  'betsuhan3d': { boot: 6000, steps: [
+    { text: '出撃する', wait: 20000 },
+    { wait: 10000 },
+    { shot: 'play' },
+  ]},
+
   /* いろかど: 席の設定で自分の席も CPU にして自動で打たせ、盤に角つなぎが育ったところ */
   'iro-kado': { boot: 2500, viewport: [1000, 700], steps: [
     { click: '#btn-start', wait: 1200 },

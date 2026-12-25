@@ -105,14 +105,14 @@ const DIFF=[{n:'標準',hp:1,det:1,rng:1,spr:.16,dmg:8,cd:1,snA:1.6,snD:50,regen
   {n:'最難関',hp:1.6,det:1.7,rng:1.3,spr:.075,dmg:14,cd:.65,snA:1.0,snD:70,regen:25,res:.6,call:520}];
 let DF=DIFF[OPT.diff||0];
 /* 場所ごとの見た目: 地面、天井、月明かり、照明の数・高さ・強さ */
-const ENV={desert:{ground:'sand',sky:1,moon:1.7,hemi:1,fog:.022,lamp:'bulb',lampH:2.75,lampR:12,lampI:9,pool:4},
-  indoor:{ground:'tile',ceil:1,sky:0,moon:0,hemi:.55,fog:.024,lamp:'panel',lampH:2.9,lampR:13,lampI:13,pool:6,col:0xe8f0ff},
-  snow:{ground:'snow',sky:0,bg:0x252d3a,fogCol:0x3a4454,moon:1.1,hemi:1.2,fog:.032,lamp:'bulb',lampH:2.75,lampR:12,lampI:10,pool:4,snow:1,wood:1},
-  bunker:{ground:'conc',ceil:1,sky:0,bg:0x040303,fogCol:0x0b0807,moon:0,hemi:.62,fog:.026,lamp:'cage',lampH:2.7,lampR:13,lampI:15,pool:6,col:0xff6a40},
-  harbor:{ground:'asph',sky:1,moon:1.2,hemi:.85,fog:.024,lamp:'pole',lampH:6.5,lampR:22,lampI:26,pool:4,water:1,col:0xffb060},
-  town:{ground:'asph',sky:1,moon:.95,hemi:.85,fog:.026,lamp:'pole',lampH:5.5,lampR:18,lampI:22,pool:5,col:0xffc890,plaster:1},
-  rain:{ground:'wet',sky:0,bg:0x0a0d12,fogCol:0x141920,moon:.5,hemi:.75,fog:.036,lamp:'pole',lampH:5.5,lampR:18,lampI:24,pool:5,col:0xffc890,plaster:1,rain:1},
-  storm:{ground:'wet',sky:0,bg:0x0a0d12,fogCol:0x141920,moon:.5,hemi:.75,fog:.032,lamp:'pole',lampH:6.5,lampR:22,lampI:26,pool:4,water:1,rain:1,col:0xffb060},
+const ENV={desert:{ground:'sand',sky:1,moon:2.3,hemi:1.75,fog:.018,lamp:'bulb',lampH:2.75,lampR:12,lampI:9,pool:4},
+  indoor:{ground:'tile',ceil:1,sky:0,moon:.6,moonCol:0xdce7f8,hemi:1.45,fog:.020,lamp:'panel',lampH:2.9,lampR:13,lampI:15,pool:6,col:0xe8f0ff},
+  snow:{ground:'snow',sky:0,bg:0x323c4d,fogCol:0x4a5668,moon:1.6,hemi:1.8,fog:.026,lamp:'bulb',lampH:2.75,lampR:12,lampI:11,pool:4,snow:1,wood:1},
+  bunker:{ground:'conc',ceil:1,sky:0,bg:0x121010,fogCol:0x1c1714,moon:.5,moonCol:0xffbf96,hemi:1.55,fog:.021,lamp:'cage',lampH:2.7,lampR:13,lampI:17,pool:6,col:0xff6a40},
+  harbor:{ground:'asph',sky:1,moon:1.75,hemi:1.5,fog:.020,lamp:'pole',lampH:6.5,lampR:22,lampI:26,pool:4,water:1,col:0xffb060},
+  town:{ground:'asph',sky:1,moon:1.5,hemi:1.5,fog:.021,lamp:'pole',lampH:5.5,lampR:18,lampI:22,pool:5,col:0xffc890,plaster:1},
+  rain:{ground:'wet',sky:0,bg:0x171d28,fogCol:0x222a38,moon:1.0,hemi:1.35,fog:.028,lamp:'pole',lampH:5.5,lampR:18,lampI:24,pool:5,col:0xffc890,plaster:1,rain:1},
+  storm:{ground:'wet',sky:0,bg:0x171d28,fogCol:0x222a38,moon:1.0,hemi:1.35,fog:.026,lamp:'pole',lampH:6.5,lampR:22,lampI:26,pool:4,water:1,rain:1,col:0xffb060},
   canyon:{ground:'sand',sky:0,day:1,bg:0x9cb4cc,fogCol:0xc4b9a6,fog:.0105,moon:2.9,moonCol:0xfff0d8,hemi:1.45,hemiSky:0xc8dcf0,hemiGnd:0x8a6e4e,exp:.92,lamp:'none',pool:0,lampH:3,lampR:1,lampI:0}};
 const MISSIONS=[
 {name:'砂上の通信所',sub:'潜入',type:'intel',w:2000,h:1400,squad:0,
@@ -281,7 +281,7 @@ const MISSIONS=[
 
 /* ---------- 描画の土台 ---------- */
 let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){$('#ltxt').textContent='このブラウザでは3D表示(WebGL)が使えません。ChromeかSafariの最新版で開いてください。';throw e}
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.45;
 renderer.shadowMap.enabled=OPT.q==='high';renderer.shadowMap.type=THREE.PCFShadowMap;renderer.setScissorTest(true);
 renderer.domElement.id='gl';stage.prepend(renderer.domElement);
 let W=1,H=1;
@@ -291,8 +291,8 @@ function resize(){W=stage.clientWidth||1;H=stage.clientHeight||1;renderer.setPix
   const d=Math.min(devicePixelRatio,1.5);ui.width=W*d;ui.height=H*d;uc.setTransform(d,0,0,d,0,0);mm.width=mm.clientWidth*d;mm.height=mm.clientHeight*d}
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 
-const scene=new THREE.Scene();const SKY=0x090c15;scene.background=new THREE.Color(SKY);scene.fog=new THREE.FogExp2(SKY,.022);
-const hemi=new THREE.HemisphereLight(0x8090c8,0x3a3020,1.0);scene.add(hemi);
+const scene=new THREE.Scene();const SKY=0x111726;scene.background=new THREE.Color(SKY);scene.fog=new THREE.FogExp2(SKY,.022);
+const hemi=new THREE.HemisphereLight(0x8090c8,0x4d4330,1.0);scene.add(hemi);
 const moon=new THREE.DirectionalLight(0xb4c0ff,1.7);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);
 Object.assign(moon.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:90});moon.shadow.bias=-.0004;moon.shadow.normalBias=.03;scene.add(moon,moon.target);
 const sky=new THREE.Group();scene.add(sky);
@@ -519,7 +519,9 @@ function gearGeo(kind){if(GEARC[kind])return GEARC[kind];const H=[],C=[];
   }
   return GEARC[kind]={head:gMerge(H),chest:gMerge(C)}}
 function addGear(v,kind){const g=gearGeo(kind);v.model.updateMatrixWorld(true);
-  for(const [geo,bn,sh] of[[g.head,'Head',false],[g.chest,'Spine2',true]]){if(!geo)continue;const b=v.model.getObjectByName('mixamorig'+bn);if(!b)continue;const me=new THREE.Mesh(geo,gearMat);me.castShadow=sh;v.root.add(me);v.root.updateMatrixWorld(true);b.attach(me)}}
+    /* 装備の座標は以前の人型の体格に合わせて直書きしてある。operative.js の体は
+     背が少し低く前後に薄いので、ここで寸法を合わせてから骨に預ける */
+  for(const [geo,bn,sh] of[[g.head,'Head',false],[g.chest,'Spine2',true]]){if(!geo)continue;const b=v.model.getObjectByName('mixamorig'+bn);if(!b)continue;const me=new THREE.Mesh(geo,gearMat);me.castShadow=sh;me.scale.set(.93,.915,.6);v.root.add(me);v.root.updateMatrixWorld(true);b.attach(me)}}
 function mkRifle(){const g=new THREE.Group(),add=(w,h,d,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),matRifle);b.position.set(x,y,z);b.castShadow=true;g.add(b);return b};
   add(.05,.075,.34,0,0,-.1);add(.045,.065,.16,0,-.012,.13);add(.042,.05,.22,0,0,-.36);add(.032,.11,.05,0,-.08,-.13);add(.03,.04,.13,0,.062,-.1);
   const br=new THREE.Mesh(new THREE.CylinderGeometry(.013,.013,.22,8),matRifle);br.rotation.x=Math.PI/2;br.position.set(0,.005,-.57);g.add(br);
@@ -597,7 +599,7 @@ function buildWorld(){
   if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
   world=new THREE.Group();scene.add(world);const m=S.m,MW=m.w*PX,MH=m.h*PX,E=Object.assign({},ENV[m.env||'desert'],m.envX||{});S.E=E;
   hemi.intensity=E.hemi;moon.intensity=E.moon;moon.castShadow=E.moon>0;sky.visible=!!E.sky;scene.fog.density=E.fog;scene.background.setHex(E.bg??(E.sky?SKY:0x050506));scene.fog.color.setHex(E.fogCol??(E.sky?SKY:0x0a0a0c));snowP.visible=!!E.snow;rainP.visible=!!E.rain;
-  hemi.color.setHex(E.hemiSky??0x8090c8);hemi.groundColor.setHex(E.hemiGnd??0x3a3020);moon.color.setHex(E.moonCol??0xb4c0ff);renderer.toneMappingExposure=E.exp??1.3;if(AC)setRev(m.env||'desert');
+  hemi.color.setHex(E.hemiSky??0x8090c8);hemi.groundColor.setHex(E.hemiGnd??0x4d4330);moon.color.setHex(E.moonCol??0xb4c0ff);renderer.toneMappingExposure=E.exp??1.45;if(AC)setRev(m.env||'desert');
   const gm=E.ground==='tile'?matTile:E.ground==='asph'?new THREE.MeshStandardMaterial({map:texAsph,roughness:.95}):E.ground==='wet'?new THREE.MeshStandardMaterial({map:texAsph,color:0x8a8f99,roughness:.3,metalness:.35}):E.ground==='snow'?matSnow:E.ground==='conc'?new THREE.MeshStandardMaterial({map:texConc,color:0x6a6560,roughness:1}):matSand,gs=E.ground==='tile'?3.2:E.ground==='asph'||E.ground==='wet'?8:E.ground==='conc'?4:5;
   const gg=new THREE.PlaneGeometry(MW+120,MH+120);gg.attributes.uv.array.forEach((v,i,a)=>a[i]=v*(i%2?(MH+120):(MW+120))/gs);
   const ground=new THREE.Mesh(gg,gm);ground.rotation.x=-Math.PI/2;ground.position.set(E.water?MW/2-60:MW/2,0,MH/2);ground.receiveShadow=true;world.add(ground);
