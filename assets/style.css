@@ -2,6 +2,7 @@
    あそびば — ゲームポータルの見た目
    サムネイル主役・密なグリッド・上部固定バー・カテゴリ導線。
    ゲーム固有の文言はこのファイルには一切書かない。
+   タッチ端末でも押しやすいよう、押せるものは44px以上にしている。
    =========================================================== */
 
 :root {
@@ -13,20 +14,20 @@
   --line-2:    rgba(255, 255, 255, .16);
   --text:      #eef2f8;
   --muted:     #96a1b5;
-  --muted-2:   #6f7a8d;
+  --muted-2:   #828da1;  /* 背景5.77/パネル5.14/パネル2 4.74:1 で文字のコントラスト4.5:1を満たす。--muted(#96a1b5)よりは暗い */
   --accent:    #ffd44a;
   --accent-2:  #7b6bff;
   --online:    #3ddc97;
   --neon:      #4df2ff;   /* カテゴリ導線のアクセント（この2色だけで統一する） */
   --neon-2:    #ff5bd0;
-  --header-h:  110px;  /* スマホ: ロゴ行 + 検索行 */
-  --rail-h:    58px;   /* スマホ: カテゴリタブの高さ */
+  --header-h:  109px;  /* スマホ: ロゴ行 + 検索行（検索欄を46px固定にして 6+44+6+46+6+線1 = 109px。実際の高さと一致させる） */
+  --rail-h:    61px;   /* スマホ: カテゴリタブの高さ（タブ44px + 上下余白8px×2 + 下線1px） */
   --radius:    14px;
   --shadow:    0 18px 40px rgba(0, 0, 0, .45);
 }
 
 @media (min-width: 900px) {
-  :root { --header-h: 72px; --rail-h: 0px; }
+  :root { --header-h: 71px; --rail-h: 0px; }  /* PCは 12+46+12+線1 = 71px。実際の高さと一致させる */
 }
 
 * { box-sizing: border-box; }
@@ -98,8 +99,8 @@ a { color: inherit; }
     "brand actions"
     "search search";
   align-items: center;
-  gap: 8px 12px;
-  padding: 10px 14px;
+  gap: 6px 12px;        /* 1行目が44pxあるので行間は6pxに詰める */
+  padding: 6px 14px;    /* 上下6px（--header-h と合わせる） */
   max-width: 1680px;
   margin: 0 auto;
 }
@@ -111,6 +112,7 @@ a { color: inherit; }
   gap: 9px;
   text-decoration: none;
   min-width: 0;
+  min-height: 44px;   /* ロゴのタップ範囲を44pxに（見た目のマークは34pxのまま） */
 }
 
 .brand-mark {
@@ -141,7 +143,7 @@ a { color: inherit; }
 }
 
 .count-pill {
-  font-size: .72rem;
+  font-size: .75rem;   /* 12px */
   font-weight: 700;
   letter-spacing: .04em;
   color: var(--muted);
@@ -159,9 +161,12 @@ a { color: inherit; }
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 7px 12px;
+  min-width: 44px;     /* ランダムボタンは44×44以上 */
+  min-height: 44px;
+  justify-content: center;
+  padding: 7px 13px;
   cursor: pointer;
-  font-size: .78rem;
+  font-size: .8125rem; /* 13px */
   font-weight: 700;
   color: var(--text);
   transition: background .16s ease, border-color .16s ease, transform .16s ease;
@@ -195,8 +200,13 @@ a { color: inherit; }
   font: inherit;
   font-size: .92rem;
   font-weight: 500;
-  padding: 10px 40px 10px 40px;
+  height: 46px;                  /* 高さを固定してヘッダーの高さ(--header-h)とずれないようにする */
+  padding: 10px 46px 10px 40px;  /* 右はクリアボタン(44px)の幅ぶん空ける */
   transition: border-color .16s ease, background .16s ease;
+}
+/* iPhoneは16px未満の入力欄にフォーカスすると画面が勝手に拡大されるので、スマホ幅では16pxにする */
+@media (max-width: 899.98px) {
+  .search-input { font-size: 16px; }
 }
 .search-input::placeholder { color: var(--muted-2); }
 .search-input:focus {
@@ -209,17 +219,26 @@ a { color: inherit; }
 
 .search-clear {
   position: absolute;
-  right: 8px;
+  right: 0;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  /* タップ範囲は44×44に広げ、見た目の丸(26px)は ::before で従来どおり描く */
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
-  background: var(--panel-2);
+  background: transparent;
   color: var(--muted);
   cursor: pointer;
 }
+.search-clear::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  background: var(--panel-2);
+}
+.search-clear svg { position: relative; }
 .search-clear:hover { color: var(--text); }
 .search-clear[hidden] { display: none; }
 
@@ -273,7 +292,7 @@ a { color: inherit; }
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  padding: 10px 14px;
+  padding: 8px 14px;   /* 上下余白8px（--rail-h と合わせる） */
   background: rgba(11, 14, 20, .92);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -288,6 +307,7 @@ a { color: inherit; }
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;            /* スマホのタブは44px高（多角形の見た目はそのまま伸びる） */
   padding: 7px 14px 7px 10px;
   border: 0;
   border-radius: 0;
@@ -327,7 +347,7 @@ a { color: inherit; }
 .cat-label {
   position: relative;
   z-index: 1;
-  font-size: .78rem;
+  font-size: .8125rem;   /* 13px */
   font-weight: 700;
   color: var(--muted);
   transition: color .18s ease;
@@ -371,7 +391,8 @@ a { color: inherit; }
     flex-direction: column;
     gap: 7px;
     width: 88px;
-    padding: 11px 5px 9px;
+    min-height: 0;   /* PCのタイルは元から十分大きいのでスマホ用の最小高さを外す */
+    padding: 11px 3px 9px;   /* 左右3px。長いカテゴリ名でも切れないように */
   }
 
   /* 選択中の下敷き（角を落とした多角形） */
@@ -426,9 +447,9 @@ a { color: inherit; }
   .cat-label {
     display: block;
     max-width: 100%;
-    font-size: .645rem;
+    font-size: .72rem;    /* 11.5px。7文字程度のカテゴリ名(約80px)まで82px幅に収まる */
     line-height: 1.25;
-    letter-spacing: .015em;
+    letter-spacing: 0;    /* 文字を大きくした分、字間を詰めて幅を確保 */
     text-align: center;
     color: var(--muted);   /* 10px台の文字なので --muted-2 だとコントラストが足りない */
     white-space: nowrap;
@@ -498,7 +519,7 @@ a { color: inherit; }
 }
 
 .shelf-count {
-  font-size: .72rem;
+  font-size: .75rem;   /* 12px */
   font-weight: 700;
   color: var(--muted-2);
   background: var(--panel);
@@ -510,23 +531,41 @@ a { color: inherit; }
 .shelf-nav {
   margin-left: auto;
   display: none;
-  gap: 6px;
+  gap: 0;          /* 矢印のタップ範囲(44px)どうしが隣接するので隙間は0（見た目の丸の間隔は14px） */
+  margin-block: -7px;  /* 44pxに広げた分で見出し行が高くならないようにする */
+  margin-inline-end: -7px;  /* 見た目の丸の右端を従来どおり本文の右端にそろえる */
 }
 .shelf.has-overflow .shelf-nav { display: flex; }
+/* タッチ端末では行を指でスワイプできるので、矢印は出さない（見出し行がすっきりする） */
+@media (hover: none), (pointer: coarse) {
+  .shelf.has-overflow .shelf-nav { display: none; }
+}
 
 .shelf-arrow {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  /* タップ範囲は44px。見た目の丸(30px)は ::before で描く */
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: opacity .16s ease;
+}
+.shelf-arrow::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
   border-radius: 50%;
   border: 1px solid var(--line);
   background: var(--panel);
-  color: var(--text);
-  cursor: pointer;
-  transition: background .16s ease, opacity .16s ease;
+  transition: background .16s ease;
 }
-.shelf-arrow:hover { background: var(--panel-2); }
+.shelf-arrow svg { position: relative; }
+.shelf-arrow:hover::before { background: var(--panel-2); }
 .shelf-arrow[disabled] { opacity: .28; cursor: default; }
 
 /* 横スクロール行 */
@@ -589,9 +628,13 @@ a { color: inherit; }
   text-decoration: none;
   border-radius: var(--radius);
   transition: transform .18s ease;
+  -webkit-tap-highlight-color: transparent;   /* タップ時の灰色の四角を消す（代わりに下の押し込み表現） */
 }
-.card-link:hover,
 .card-link:focus-visible { transform: translateY(-4px); }
+/* ホバー演出はマウス操作の端末だけ。タッチ端末でタップ後にカードが浮いたまま残るのを防ぐ */
+@media (hover: hover) {
+  .card-link:hover { transform: translateY(-4px); }
+}
 
 /* サムネイル（主役） */
 .shot {
@@ -603,12 +646,22 @@ a { color: inherit; }
   background: var(--panel);
   border: 1px solid var(--line);
   box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
-  transition: box-shadow .18s ease, border-color .18s ease;
+  transition: box-shadow .18s ease, border-color .18s ease, transform .12s ease;
 }
-.card-link:hover .shot,
 .card-link:focus-visible .shot {
   border-color: rgba(255, 212, 74, .55);
   box-shadow: 0 14px 30px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 212, 74, .25);
+}
+@media (hover: hover) {   /* ホバー時の黄色い縁はマウス操作の端末だけ */
+  .card-link:hover .shot {
+    border-color: rgba(255, 212, 74, .55);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 212, 74, .25);
+  }
+}
+/* 押した瞬間に少し沈む（タップが効いた手応え）。短い変化なのでアニメーションは追加しない */
+.card-link:active .shot {
+  transform: scale(.98);
+  transition: transform .08s ease, box-shadow .18s ease, border-color .18s ease;
 }
 
 /* 画像の明るさがバラバラでも上に載るもの(バッジ/詳細ボタン)が読めるよう、
@@ -661,8 +714,10 @@ a { color: inherit; }
   transition: transform .3s ease;
 }
 .shot.is-nothumb .shot-img { display: none; }
-.card-link:hover .shot-img,
 .card-link:focus-visible .shot-img { transform: scale(1.06); }
+@media (hover: hover) {   /* 画像の拡大もマウス操作の端末だけ */
+  .card-link:hover .shot-img { transform: scale(1.06); }
+}
 
 /* ホバー時のオーバーレイ（説明と「あそぶ」） */
 .shot-over {
@@ -679,12 +734,14 @@ a { color: inherit; }
   opacity: 0;
   transition: opacity .18s ease;
 }
-.card-link:hover .shot-over,
 .card-link:focus-visible .shot-over { opacity: 1; }
+@media (hover: hover) {   /* 説明と「あそぶ」の重ね表示もマウス操作の端末だけ */
+  .card-link:hover .shot-over { opacity: 1; }
+}
 
 .shot-desc {
   margin: 0;
-  font-size: .68rem;
+  font-size: .75rem;   /* 12px */
   line-height: 1.45;
   color: rgba(255, 255, 255, .82);
   display: -webkit-box;
@@ -700,7 +757,7 @@ a { color: inherit; }
   gap: 5px;
   background: var(--accent);
   color: #171717;
-  font-size: .72rem;
+  font-size: .75rem;   /* 12px */
   font-weight: 900;
   padding: 5px 11px;
   border-radius: 999px;
@@ -714,7 +771,7 @@ a { color: inherit; }
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: .6rem;
+  font-size: .6875rem;   /* 11px */
   font-weight: 900;
   letter-spacing: .06em;
   color: #06120c;
@@ -728,7 +785,7 @@ a { color: inherit; }
   z-index: 2;
   top: 7px;
   right: 7px;
-  font-size: .6rem;
+  font-size: .6875rem;   /* 11px */
   font-weight: 900;
   letter-spacing: .06em;
   color: #171717;
@@ -743,7 +800,7 @@ a { color: inherit; }
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin: 7px 2px 0;
-  font-size: .78rem;
+  font-size: .875rem;   /* 14px。スマホでもタイトルが一目で読める大きさに */
   font-weight: 700;
   line-height: 1.35;
   color: var(--text);
@@ -752,7 +809,7 @@ a { color: inherit; }
 .card-sub {
   display: block;
   margin: 2px 2px 0;
-  font-size: .68rem;
+  font-size: .75rem;    /* 12px */
   font-weight: 500;
   color: var(--muted-2);
   white-space: nowrap;
@@ -770,24 +827,58 @@ a { color: inherit; }
   height: 26px;
   display: grid;
   place-items: center;
+  padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(8, 10, 16, .66);
+  background: transparent;
   color: #fff;
   cursor: pointer;
   opacity: 0;
-  transition: opacity .16s ease, background .16s ease;
-  backdrop-filter: blur(4px);
+  transition: opacity .16s ease;
 }
+/* 見た目の丸は ::before で描く（タッチ端末ではボタン本体だけを44pxに広げるため） */
+.card-info::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(8, 10, 16, .66);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: background .16s ease;
+}
+.card-info svg { position: relative; }
 .card:hover .card-info,
 .card-info:focus-visible { opacity: 1; }
-.card-info:hover { background: rgba(8, 10, 16, .9); }
+.card-info:hover::before { background: rgba(8, 10, 16, .9); }
+/* キーボード操作時のフォーカス枠は、44pxの箱ではなく見えている丸に沿って描く（カードの端で切れないように） */
+.card-info:focus-visible { outline: none; }
+.card-info:focus-visible::before { outline: 3px solid var(--accent); outline-offset: 2px; }
 .card.has-new .card-info { top: 32px; }
 
-@media (hover: none) {
+/* タッチ端末だけ、タップ範囲を44pxに広げる。見た目の丸(26px)はマウス操作時と同じ位置(右上6px)。
+   マウス操作のPCでは広げない（サムネイル右上をクリックしたらゲームが始まるように） */
+@media (hover: none), (pointer: coarse) {
+  .card-info {
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    padding: 6px 6px 12px 12px;   /* アイコンを右上の丸の中心に寄せる */
+    border-radius: 0 var(--radius) 0 0;
+  }
+  .card-info::before { top: 6px; right: 6px; }
+  .card.has-new .card-info { top: 26px; border-radius: 0; }   /* 丸の位置は従来どおり上から32px */
+}
+
+@media (hover: none), (pointer: coarse) {   /* タッチ端末の判定を他のルールとそろえる */
   .card-info { opacity: 1; }
-  .shot-over { opacity: 1; background: linear-gradient(to top, rgba(6, 8, 13, .9) 0%, transparent 52%); }
-  .shot-desc { display: none; }
+  /* タッチ端末では全カードに「▶ あそぶ」と暗いグラデーションが常に出てうるさく、
+     サムネイルも隠れていた。カード全体がリンクなのでオーバーレイは出さない */
+  .shot-over { display: none; }
 }
 
 /* 空状態 */
@@ -840,8 +931,8 @@ a { color: inherit; }
   top: 10px;
   right: 10px;
   z-index: 2;
-  width: 32px;
-  height: 32px;
+  width: 44px;    /* 閉じるボタンは44px */
+  height: 44px;
   display: grid;
   place-items: center;
   border: 0;
@@ -868,7 +959,7 @@ a { color: inherit; }
   pointer-events: none;
 }
 
-.sheet-body { padding: 4px 18px 20px; }
+.sheet-body { padding: 4px 18px 12px; }   /* 下余白は「あそぶ」の貼りつき位置(下12px)とそろえる */
 
 .sheet-title {
   font-family: "M PLUS Rounded 1c", "Noto Sans JP", sans-serif;
@@ -894,16 +985,23 @@ a { color: inherit; }
   padding: 0;
 }
 .sheet-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;    /* 押すと絞り込みになるボタンなので、高さ36px */
   background: var(--panel-2);
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 4px 11px;
-  font-size: .72rem;
+  padding: 4px 13px;
+  font-size: .75rem;   /* 12px */
   font-weight: 700;
   color: var(--muted);
   cursor: pointer;
 }
 .sheet-tag:hover { border-color: var(--accent); color: var(--accent); }
+@media (hover: none), (pointer: coarse) {
+  .sheet-tag { min-height: 44px; padding-inline: 15px; }   /* タッチ端末では44pxに */
+  .sheet-tags { gap: 8px; }
+}
 
 .sheet-specs {
   display: grid;
@@ -932,10 +1030,15 @@ a { color: inherit; }
   font-size: 1rem;
   padding: 13px;
   border-radius: 13px;
-  box-shadow: 0 10px 24px rgba(255, 180, 40, .25);
+  /* 小さい画面で詳細が長くても「あそぶ」が常に見えるよう、パネルの下端に貼りつける。
+     下に流れる文字が透けないよう、パネルと同じ色の縁(12px)で周りを覆う */
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+  box-shadow: 0 10px 24px rgba(255, 180, 40, .25), 0 0 0 12px var(--panel);
   transition: transform .16s ease, box-shadow .16s ease;
 }
-.sheet-play:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(255, 180, 40, .35); }
+.sheet-play:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(255, 180, 40, .35), 0 0 0 12px var(--panel); }
 .sheet-play-arrow { font-size: .8em; }
 
 /* ===================== フッター ===================== */
@@ -945,7 +1048,7 @@ a { color: inherit; }
   padding: 22px 16px 34px;
   text-align: center;
   color: var(--muted-2);
-  font-size: .76rem;
+  font-size: .8125rem;   /* 13px */
 }
 .site-footer code {
   background: var(--panel);
@@ -953,6 +1056,38 @@ a { color: inherit; }
   border-radius: 6px;
   padding: 1px 6px;
   font-size: .95em;
+}
+
+/* ===================== PC向けの印・スマホの上部バー ===================== */
+
+/* スマホで遊べないゲームに「PC向け」の印（サムネイル左下）。全端末で表示 */
+.badge-pc {
+  position: absolute;
+  z-index: 2;
+  bottom: 7px;
+  left: 7px;
+  font-size: .6875rem;
+  font-weight: 900;
+  letter-spacing: .06em;
+  color: var(--text);
+  background: rgba(8, 10, 16, .78);
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 2px 7px;
+  transition: opacity .18s ease;
+}
+/* 説明と「あそぶ」が重なって出ている間は、印を引っ込める */
+.card-link:focus-visible .badge-pc { opacity: 0; }
+@media (hover: hover) {
+  .card-link:hover .badge-pc { opacity: 0; }
+}
+
+/* スマホでは下へスクロール中に上の2段バー（ロゴ・検索／カテゴリ）を隠し、少し戻すと出す。
+   クラスの付け外しは portal.js の wireAutoHideBars()。PCは変えない */
+@media (max-width: 899.98px) {
+  .topbar, .rail { transition: transform .22s ease; }
+  .is-bars-hidden .topbar { transform: translateY(-100%); }
+  .is-bars-hidden .rail   { transform: translateY(calc(-100% - var(--header-h))); }
 }
 
 /* ===================== 動きを減らす設定 ===================== */
@@ -970,6 +1105,8 @@ a { color: inherit; }
   .card-link:focus-visible { transform: none; }
   .card-link:hover .shot-img,
   .card-link:focus-visible .shot-img { transform: none; }
+  /* 押し込みも動きなので、動きを減らす設定では大きさを変えず少し暗くするだけにする */
+  .card-link:active .shot { transform: none; filter: brightness(.85); }
 
   /* カテゴリの「縁を走る光」は完全に止める（止めた位置で光が残らないよう消す） */
   .cat-glyph::after { display: none !important; }

@@ -18,7 +18,13 @@
   var THUMB_DIR = 'assets/thumbs/';
   var THUMB_EXT = '.webp';
   var ROW_LIMIT = 14;          /* 横スクロール行に並べる最大枚数 */
-  var NEW_DAYS = 14;           /* 「NEW」を付ける公開日の新しさ（日） */
+  var NEW_DAYS = 7;            /* 「NEW」を付ける公開日の新しさ（日）（長すぎると全部NEWになるので7日） */
+  var NEW_LIMIT = 10;          /* 「新着」の棚に並べる最大枚数 */
+  var LEAD_N = 3;              /* 棚の先頭何枚を、他の棚と重ならないようにするか */
+  var MIN_TAG_GAMES = 2;       /* これより少ないゲームしかないタグはカテゴリに出さない（安全網） */
+
+  /* タッチ端末（スマホ・タブレット）で開いているか。スマホで遊べるゲームを先に並べるのに使う */
+  var PREFER_PHONE = !!(window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches);
 
   var el = {
     status: document.getElementById('status'),
@@ -96,7 +102,10 @@
   }
 
   function daysSince(dateText) {
-    var t = Date.parse(dateText);
+    /* "YYYY-MM-DD" は Date.parse だと UTC 0時扱いになるので、端末の現地時刻の0時として読む */
+    var t = /^\d{4}-\d{2}-\d{2}$/.test(String(dateText || ''))
+      ? new Date(dateText + 'T00:00:00').getTime()
+      : Date.parse(dateText);
     if (isNaN(t)) return Infinity;
     return (Date.now() - t) / 86400000;
   }
@@ -121,6 +130,17 @@
     return s;
   }
 
+  /* games.json の mobile 欄が「PC…」「パソコン…」で始まるものはPC向けとみなす */
+  function isPcOnly(text) { return /^(pc|パソコン)/.test(norm(text)); }
+
+  /* タッチ端末では、スマホで遊べるゲームを先に（それぞれの中の順番は保つ） */
+  function phoneFirst(arr) {
+    if (!PREFER_PHONE) return arr;
+    var phone = [], pc = [];
+    arr.forEach(function (g) { (g.pcOnly ? pc : phone).push(g); });
+    return phone.concat(pc);
+  }
+
   /* ------------------------------------------------- データの正規化 */
 
   function normalizeGame(raw, index) {
@@ -143,6 +163,7 @@
       thumb: raw.thumb ? String(raw.thumb) : (raw.id ? THUMB_DIR + id + THUMB_EXT : ''),
       hue: hashHue(id),
       seats: maxPlayers(raw.players),
+      pcOnly: isPcOnly(raw.mobile),
       isNew: daysSince(raw.released) <= NEW_DAYS,
       haystack: norm([raw.title, raw.description, tags.join(' '), raw.players, raw.playtime].join(' '))
     };
@@ -161,7 +182,9 @@
         map[tag].count++;
       });
     });
-    return order.map(function (t) { return map[t]; }).sort(function (a, b) {
+    return order.map(function (t) { return map[t]; }).filter(function (t) {
+      return t.count >= MIN_TAG_GAMES;   /* 1本しかないカテゴリは出さない */
+    }).sort(function (a, b) {
       return (b.count - a.count) || (a.order - b.order);
     });
   }
@@ -206,6 +229,7 @@
 
       if (game.online) shot.appendChild(node('span', 'badge-online', 'ONLINE'));
       if (game.isNew) shot.appendChild(node('span', 'badge-new', 'NEW'));
+      if (game.pcOnly) shot.appendChild(node('span', 'badge-pc', 'PC向け'));   /* スマホでは遊べない印 */
     }
     return shot;
   }
@@ -330,15 +354,26 @@
 
     var defs = [];
 
-    var newest = list.slice().sort(function (a, b) {
+    /* 棚ごとに先頭の数枚が同じゲームにならないよう、前の棚の先頭に出たものは後ろへ回す */
+    var used = {};
+    function lead(items) {
+      var a = [], b = [];
+      items.forEach(function (g) { (used[g.id] ? b : a).push(g); });
+      var res = a.concat(b);
+      res.slice(0, LEAD_N).forEach(function (g) { used[g.id] = true; });
+      return res;
+    }
+
+    /* 公開日の新しい順（同じ日は一覧の順）→ タッチ端末ならスマホ向けを先に → 最大 NEW_LIMIT 枚 */
+    var newest = lead(phoneFirst(list.slice().sort(function (a, b) {
       return (b.released || '').localeCompare(a.released || '');
-    }).slice(0, ROW_LIMIT);
+    })).slice(0, NEW_LIMIT));
     if (newest.length) defs.push({ key: 'new', title: '新着', items: newest, kind: 'row' });
 
-    var multi = list.filter(function (g) { return g.seats >= 2; }).slice(0, ROW_LIMIT);
+    var multi = lead(list.filter(function (g) { return g.seats >= 2; })).slice(0, ROW_LIMIT);
     if (multi.length) defs.push({ key: 'multi', title: 'ふたり以上で遊べる', items: multi, kind: 'row' });
 
-    var online = list.filter(function (g) { return g.online; }).slice(0, ROW_LIMIT);
+    var online = lead(list.filter(function (g) { return g.online; })).slice(0, ROW_LIMIT);
     if (online.length) defs.push({ key: 'online', title: 'はなれていても遊べる', items: online, kind: 'row' });
 
     defs.push({ key: 'all', title: 'すべてのゲーム', items: list, kind: 'grid' });
@@ -519,7 +554,11 @@
     { re: /ことば|言葉|単語|文字|しりとり|クイズ|word|quiz/i, d: [
       'M4.4 3.9h15.2a1.6 1.6 0 0 1 1.6 1.6v9a1.6 1.6 0 0 1-1.6 1.6H9.2l-4 3.2v-3.2h-.8a1.6 1.6 0 0 1-1.6-1.6v-9a1.6 1.6 0 0 1 1.6-1.6z',
       'M7 8.4h10', 'M7 11.8h6'
-    ] }
+    ] },
+    /* 「頭脳」「街づくり」「スポーツ」の絵記号（電球・家・ボール） */
+    { re: /頭脳|頭を使|推理|思考|ロジック|brain|logic/i, d: ['M9.2 18h5.6','M10.2 21h3.6','M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2v.2h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z'] },
+    { re: /街|町|まち|村|都市|建築|city|town|build/i, d: ['M3.6 11 12 4l8.4 7','M5.8 9.4v10.2h12.4V9.4','M10 19.6v-5h4v5'] },
+    { re: /スポーツ|球|ボール|サッカー|sport|ball/i, d: ['M12 20.6a8.6 8.6 0 1 0 0-17.2 8.6 8.6 0 0 0 0 17.2','M12 8.2l3.4 2.5-1.3 4h-4.2l-1.3-4z','M12 3.4v4.8','M15.4 10.7l4.6-1.6','M14.1 14.7l2.8 3.9','M9.9 14.7l-2.8 3.9','M8.6 10.7 4 9.1'] }
   ];
 
   function catGlyph(name) {
@@ -597,7 +636,8 @@
     var dl = el.sheetSpecs;
     dl.textContent = '';
     specRow(dl, '人数', game.players);
-    specRow(dl, 'つなぎ方', game.online ? 'はなれていても遊べる' : '同じ画面で遊ぶ');
+    /* 「同じ画面で遊ぶ」は2人以上で遊べるときだけ出す（1人用のゲームには出さない） */
+    specRow(dl, 'つなぎ方', game.online ? 'はなれていても遊べる' : (game.seats >= 2 ? '同じ画面で遊ぶ' : ''));
     specRow(dl, '操作', game.controls);
     specRow(dl, 'スマホ', game.mobile);
     specRow(dl, 'プレイ時間', game.playtime);
@@ -689,7 +729,7 @@
       state.byId[game.id] = game;
     });
 
-    state.games = games;
+    state.games = phoneFirst(games);   /* タッチ端末ではスマホで遊べるゲームを先に */
     state.tags = collectTags(games);
 
     el.count.textContent = games.length + ' タイトル';
@@ -704,6 +744,60 @@
     } else {
       setStatus(null);
     }
+  }
+
+  /* ------------------------------------------ スマホで上のバーを自動で隠す */
+  /* 下へスクロールしている間はロゴ・検索・カテゴリの2段バーを隠し、少し上へ戻したら出す。
+     検索欄に入力中・詳細パネル表示中・バーの中にフォーカスがあるときは隠さない。 */
+  function wireAutoHideBars() {
+    if (!window.matchMedia) return;
+    var mq = window.matchMedia('(max-width: 899.98px)');
+    var root = document.documentElement;
+    var topbar = document.querySelector('.topbar');
+    if (!topbar) return;
+    var zone = 0, anchor = 0, shown = true, ticking = false;
+
+    function measure() { zone = topbar.offsetHeight + el.rail.offsetHeight; }
+    function setShown(v) {
+      if (v === shown) return;
+      shown = v;
+      root.classList.toggle('is-bars-hidden', !v);
+    }
+    /* キーボード操作でのフォーカスかどうか。タップしたタブにフォーカスが残る端末(Android)で
+       バーが隠れなくなるのを防ぐため、キーボードで入ったときだけ数える */
+    function focusVisible(a) { try { return a.matches(':focus-visible'); } catch (e) { return true; } }
+    function mustShow(y) {
+      var a = document.activeElement;
+      return !mq.matches || el.sheet.open || a === el.input ||
+        !!(a && a.closest && a.closest('.topbar, .rail') && a !== el.input && focusVisible(a)) || y < zone;
+    }
+    function onFrame() {
+      ticking = false;
+      var y = Math.max(0, window.scrollY || window.pageYOffset || 0);
+      /* iOSの下端のバウンド（はみ出しスクロール）を「上へ戻した」と誤認しないよう、最大位置で止める */
+      y = Math.min(y, Math.max(0, document.documentElement.scrollHeight - window.innerHeight));
+      if (mustShow(y)) { setShown(true); anchor = y; return; }
+      if (shown) {
+        anchor = Math.min(anchor, y);
+        if (y > anchor + 24) { setShown(false); anchor = y; }
+      } else {
+        anchor = Math.max(anchor, y);
+        if (y < anchor - 12) { setShown(true); anchor = y; }
+      }
+    }
+
+    measure();
+    window.addEventListener('scroll', function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(onFrame); }
+    }, { passive: true });
+    window.addEventListener('resize', measure);
+    document.addEventListener('focusin', function (event) {
+      var t = event.target;
+      if (t && t.closest && t.closest('.topbar, .rail')) { setShown(true); anchor = Math.max(0, window.scrollY || 0); }
+    });
+    var onMq = function () { measure(); if (!mq.matches) setShown(true); };
+    if (mq.addEventListener) mq.addEventListener('change', onMq);
+    else if (mq.addListener) mq.addListener(onMq);
   }
 
   fetch(DEFINITION_FILE, { cache: 'no-cache' })
@@ -724,4 +818,6 @@
         : DEFINITION_FILE + ' の内容（JSONの書式）を確認してください。';
       setStatus('ゲーム一覧を読み込めませんでした: ' + err.message + ' / ' + hint, true);
     });
+
+  wireAutoHideBars();
 })();
