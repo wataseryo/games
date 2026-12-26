@@ -9,7 +9,7 @@
     "online": true,
     "controls": "キーボード＋マウス（移動とマウス照準で操作）",
     "mobile": "PC推奨",
-    "tags": ["3D", "協力", "シューティング", "オンライン"],
+    "tags": ["3D", "協力", "アクション", "オンライン"],
     "released": "2026-12-11",
     "playtime": "15分〜"
   },
@@ -23,8 +23,9 @@
     "online": false,
     "controls": "キーボード（1人目：WASD＋スペース、2人目：矢印キー＋Enter）",
     "mobile": "スマホOK（横向き）",
-    "tags": ["協力", "2D", "アクション"],
-    "playtime": "5分〜"
+    "tags": ["協力", "アクション"],
+    "playtime": "5分〜",
+    "released": "2026-12-14"
   },
   {
     "title": "ちょうちんラリー",
@@ -33,11 +34,12 @@
     "online": true,
     "controls": "キーボード（矢印キーかWASDで運転、Space/Shiftでドリフト、X/Eでアイテム、C/Qでうしろを見る、Esc/Pで一時停止）",
     "mobile": "スマホOK（横向き）",
-    "tags": ["レース", "3D", "オンライン対戦"],
+    "tags": ["アクション", "3D", "オンライン"],
     "playtime": "5分〜",
     "id": "chochin-rally",
     "type": "bundled",
-    "play": "games/chochin-rally/"
+    "play": "games/chochin-rally/",
+    "released": "2026-12-14"
   },
   {
     "title": "こもれび村",
@@ -46,11 +48,12 @@
     "online": false,
     "controls": "歩く：WASD／見まわす：矢印キーか右ドラッグ／切る・ほる・置く：Fかクリック／話す：E／つくる：B／バッグ：I／地図：M",
     "mobile": "パソコン向け",
-    "tags": ["村づくり", "3D", "クラフト", "のんびり"],
+    "tags": ["街づくり", "3D", "1人用"],
     "playtime": "30分〜",
     "id": "komorebi-mura",
     "type": "bundled",
-    "play": "games/komorebi-mura/"
+    "play": "games/komorebi-mura/",
+    "released": "2026-12-14"
   },
   {
     "title": "ころころダイス便",
@@ -59,11 +62,12 @@
     "online": false,
     "controls": "矢印キーかWASDで転がす／Zで1手戻す／Rでやり直し",
     "mobile": "スマホOK（スワイプ）",
-    "tags": ["パズル", "頭を使う", "1人用"],
+    "tags": ["パズル", "頭脳", "1人用"],
     "playtime": "5分〜",
     "id": "dice-delivery",
     "type": "bundled",
-    "play": "games/dice-delivery/"
+    "play": "games/dice-delivery/",
+    "released": "2026-12-19"
   },
   {
     "title": "ハコサッカー",
@@ -76,7 +80,8 @@
     "playtime": "2分〜",
     "id": "hako-soccer",
     "type": "bundled",
-    "play": "games/hako-soccer/"
+    "play": "games/hako-soccer/",
+    "released": "2026-12-19"
   },
   {
     "title": "まんまえバレー",
@@ -85,11 +90,12 @@
     "online": false,
     "controls": "マウスで手を動かす、クリックで打つ・跳ぶ（キーボードならWASDかと矢印＋Space）",
     "mobile": "スマホOK（横向き）",
-    "tags": ["スポーツ", "対戦", "1人用"],
+    "tags": ["スポーツ", "対戦"],
     "playtime": "3分〜",
     "id": "manmae-volley",
     "type": "bundled",
-    "play": "games/manmae-volley/"
+    "play": "games/manmae-volley/",
+    "released": "2026-12-19"
   },
   {
     "title": "三本でかえせ！",
@@ -102,7 +108,8 @@
     "playtime": "3分〜",
     "id": "sanbon-volley",
     "type": "bundled",
-    "play": "games/sanbon-volley/"
+    "play": "games/sanbon-volley/",
+    "released": "2026-12-19"
   },
   {
     "title": "ぶつかりコマ相撲",
@@ -111,11 +118,12 @@
     "online": true,
     "controls": "スペースかクリックで突進（ボタンは1つだけ）",
     "mobile": "スマホOK",
-    "tags": ["対戦", "オンライン", "かんたん"],
+    "tags": ["対戦", "オンライン"],
     "playtime": "1分〜",
     "id": "koma-sumo",
     "type": "bundled",
-    "play": "games/koma-sumo/"
+    "play": "games/koma-sumo/",
+    "released": "2026-12-19"
   },
   {
     "title": "井の中かえる",
@@ -124,11 +132,12 @@
     "online": false,
     "controls": "1人目：F（またはA）／2人目：J（または←）。長押しして離すと投げる",
     "mobile": "スマホOK（縦向き、左右の半分をタップ）",
-    "tags": ["協力", "対戦", "2D"],
+    "tags": ["協力", "対戦"],
     "playtime": "2分〜",
     "id": "kaeru-ido",
     "type": "bundled",
-    "play": "games/kaeru-ido/"
+    "play": "games/kaeru-ido/",
+    "released": "2026-12-19"
   },
   {
     "title": "はじけ鳳仙花",
@@ -137,11 +146,12 @@
     "online": false,
     "controls": "←→で動かす、↑で色の入れ替え、スペースで落とす",
     "mobile": "スマホOK（ドラッグとタップ）",
-    "tags": ["パズル", "落ち物", "1人用"],
+    "tags": ["パズル", "1人用"],
     "playtime": "5分〜",
     "id": "hajike-hosenka",
     "type": "bundled",
-    "play": "games/hajike-hosenka/"
+    "play": "games/hajike-hosenka/",
+    "released": "2026-12-19"
   },
   {
     "title": "すべって湯ぶね",
@@ -150,11 +160,12 @@
     "online": false,
     "controls": "矢印キーかWASDで滑らせる、スペースでコマを切りかえ、Zで1手戻す",
     "mobile": "スマホOK（縦向き、スワイプ）",
-    "tags": ["パズル", "頭を使う", "1人用"],
+    "tags": ["パズル", "頭脳", "1人用"],
     "playtime": "5分〜",
     "id": "slide-bath",
     "type": "bundled",
-    "play": "games/slide-bath/"
+    "play": "games/slide-bath/",
+    "released": "2026-12-19"
   },
   {
     "title": "となり町の花火大会",
@@ -167,7 +178,8 @@
     "playtime": "2分〜",
     "id": "tonari-hanabi",
     "type": "bundled",
-    "play": "games/tonari-hanabi/"
+    "play": "games/tonari-hanabi/",
+    "released": "2026-12-19"
   },
   {
     "title": "丑三つ運送",
@@ -180,7 +192,8 @@
     "playtime": "5分〜",
     "id": "ushimitsu-unso",
     "type": "bundled",
-    "play": "games/ushimitsu-unso/"
+    "play": "games/ushimitsu-unso/",
+    "released": "2026-12-19"
   },
   {
     "title": "名無し班の任務ファイル",
@@ -189,11 +202,12 @@
     "online": false,
     "controls": "クリックかタップで答える（キーボードなら1〜4、矢印、Enter）",
     "mobile": "スマホOK（縦向き）",
-    "tags": ["推理", "頭を使う", "1人用"],
+    "tags": ["頭脳", "1人用"],
     "playtime": "5分〜",
     "id": "secret-unit",
     "type": "bundled",
-    "play": "games/secret-unit/"
+    "play": "games/secret-unit/",
+    "released": "2026-12-19"
   },
   {
     "title": "みずみち",
@@ -202,11 +216,12 @@
     "online": false,
     "controls": "マウス（マスを押して水路を回す）、Ctrl+Z で1手もどす",
     "mobile": "パソコン向け",
-    "tags": ["パズル", "頭脳"],
+    "tags": ["パズル", "頭脳", "1人用"],
     "playtime": "5分〜",
     "id": "mizumichi",
     "type": "bundled",
-    "play": "games/mizumichi/"
+    "play": "games/mizumichi/",
+    "released": "2026-12-22"
   },
   {
     "title": "影あわせ",
@@ -215,11 +230,12 @@
     "online": false,
     "controls": "マウス（左クリックで積む・右クリックでおろす）、Ctrl+Z でもどす",
     "mobile": "パソコン向け",
-    "tags": ["パズル", "頭脳", "立体"],
+    "tags": ["パズル", "頭脳", "1人用"],
     "playtime": "5分〜",
     "id": "kage-awase",
     "type": "bundled",
-    "play": "games/kage-awase/"
+    "play": "games/kage-awase/",
+    "released": "2026-12-22"
   },
   {
     "title": "一筆の郵便屋さん",
@@ -228,11 +244,12 @@
     "online": false,
     "controls": "マウス（郵便局からドラッグして道をかく）、Ctrl+Z で1つもどる",
     "mobile": "パソコン向け",
-    "tags": ["パズル", "一筆書き"],
+    "tags": ["パズル", "1人用"],
     "playtime": "5分〜",
     "id": "hitofude-yubin",
     "type": "bundled",
-    "play": "games/hitofude-yubin/"
+    "play": "games/hitofude-yubin/",
+    "released": "2026-12-22"
   },
   {
     "title": "15パズル",
@@ -241,11 +258,12 @@
     "online": false,
     "controls": "マウス（駒を押してすべらせる）、矢印キー",
     "mobile": "パソコン向け",
-    "tags": ["パズル"],
+    "tags": ["パズル", "1人用"],
     "playtime": "3分〜",
     "id": "fifteen-puzzle",
     "type": "bundled",
-    "play": "games/fifteen-puzzle/"
+    "play": "games/fifteen-puzzle/",
+    "released": "2026-12-22"
   },
   {
     "title": "Reasoning Gym",
@@ -254,11 +272,12 @@
     "online": false,
     "controls": "マウス、キーボード（数字キーで答える）",
     "mobile": "パソコン向け",
-    "tags": ["学習", "頭脳"],
+    "tags": ["頭脳", "1人用"],
     "playtime": "10分〜",
     "id": "reasoning-gym",
     "type": "bundled",
-    "play": "games/reasoning-gym/"
+    "play": "games/reasoning-gym/",
+    "released": "2026-12-22"
   },
   {
     "title": "しおかぜシティ",
@@ -267,11 +286,12 @@
     "online": false,
     "controls": "マウス（ドラッグで道を引く）、W A S D で見まわす",
     "mobile": "パソコン向け",
-    "tags": ["街づくり", "3D"],
+    "tags": ["街づくり", "3D", "1人用"],
     "playtime": "15分〜",
     "id": "shiokaze-city",
     "type": "bundled",
-    "play": "games/shiokaze-city/"
+    "play": "games/shiokaze-city/",
+    "released": "2026-12-22"
   },
   {
     "title": "しおかぜシティ2",
@@ -280,11 +300,12 @@
     "online": false,
     "controls": "マウス（ドラッグで道や区画）、W A S D で見まわす",
     "mobile": "パソコン向け",
-    "tags": ["街づくり", "3D"],
+    "tags": ["街づくり", "3D", "1人用"],
     "playtime": "20分〜",
     "id": "shiokaze-city-2",
     "type": "bundled",
-    "play": "games/shiokaze-city-2/"
+    "play": "games/shiokaze-city-2/",
+    "released": "2026-12-22"
   },
   {
     "title": "いちから地元",
@@ -293,11 +314,12 @@
     "online": false,
     "controls": "マウス（ドラッグで見まわす）、Shift で走る",
     "mobile": "パソコン向け",
-    "tags": ["街づくり", "3D", "地図"],
+    "tags": ["街づくり", "3D", "1人用"],
     "playtime": "20分〜",
     "id": "kamakura-machi",
     "type": "bundled",
-    "play": "games/kamakura-machi/"
+    "play": "games/kamakura-machi/",
+    "released": "2026-12-22"
   },
   {
     "title": "月見島リゾート",
@@ -306,11 +328,12 @@
     "online": false,
     "controls": "マウス（押す・ドラッグで見まわす・ホイールで近づく）、遊技台では Space / Enter も使える、M で音を消す",
     "mobile": "パソコン向け",
-    "tags": ["カジノ", "街づくり", "3D"],
+    "tags": ["街づくり", "3D", "1人用"],
     "playtime": "10分〜",
     "id": "tsukimi-casino",
     "type": "bundled",
-    "play": "games/tsukimi-casino/"
+    "play": "games/tsukimi-casino/",
+    "released": "2026-12-22"
   },
   {
     "title": "いろかど",
@@ -319,10 +342,11 @@
     "online": false,
     "controls": "マウス（クリックで置く、ホイール・右クリック・Rで回転、中クリック・Fで反転、Ctrl+Zで1手もどす）",
     "mobile": "パソコン向け（タッチ操作もあり）",
-    "tags": ["ボードゲーム", "頭脳", "CPU対戦", "2D"],
+    "tags": ["頭脳", "対戦"],
     "playtime": "10分〜",
     "id": "iro-kado",
     "type": "bundled",
-    "play": "games/iro-kado/"
+    "play": "games/iro-kado/",
+    "released": "2026-12-25"
   }
 ]
