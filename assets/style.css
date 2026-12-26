@@ -263,7 +263,7 @@ a { color: inherit; }
 }
 
 @media (min-width: 900px) {
-  .shell { grid-template-columns: 104px minmax(0, 1fr); }
+  .shell { grid-template-columns: 200px minmax(0, 1fr); }
 }
 
 .main {
@@ -276,12 +276,12 @@ a { color: inherit; }
 }
 
 /* ===================== カテゴリ導線 ===================== */
-/* スマホ: 上部の横スクロールタブ / PC: 左レール
+/* スマホ: 上部の横スクロールタブ / PC: 左の縦リスト（アイコン＋名前を1行に並べる）
    見た目の方針「ネオン・エッジ」:
      - カテゴリの中身は頭文字ではなく線画のピクトグラム（portal.js 側で割り当て）
-     - 角を落とした多角形のタイル。丸い正方形は使わない
+     - 角を落とした多角形の形。丸い正方形は使わない
      - 色は --neon / --neon-2 の2色だけ。タグごとに色を変えない
-     - 選択中は「縁を走る光」＋「縦バー（PC）/ 下線（スマホ）」で、色以外でも分かる */
+     - 選択中は「角を落とした下敷き＋左の縦バー（PC）/ 下線（スマホ）」で、色以外でも分かる */
 
 .rail {
   position: sticky;
@@ -374,12 +374,12 @@ a { color: inherit; }
   .rail {
     top: var(--header-h);
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     gap: 2px;
     height: calc(100vh - var(--header-h));
     overflow-x: hidden;
     overflow-y: auto;
-    padding: 14px 8px 28px;
+    padding: 18px 10px 28px;          /* フォーカス枠(3px＋間隔2px)が内側に収まる余白 */
     background: transparent;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -388,98 +388,67 @@ a { color: inherit; }
   }
 
   .cat {
-    flex-direction: column;
-    gap: 7px;
-    width: 88px;
-    min-height: 0;   /* PCのタイルは元から十分大きいのでスマホ用の最小高さを外す */
-    padding: 11px 3px 9px;   /* 左右3px。長いカテゴリ名でも切れないように */
+    width: 100%;
+    gap: 12px;
+    min-height: 44px;
+    padding: 8px 12px 8px 16px;       /* 左は縦バー(4px)のぶん空ける */
+    text-align: left;
+    white-space: normal;              /* 長い名前が来ても切らずに折り返す */
   }
 
-  /* 選択中の下敷き（角を落とした多角形） */
+  /* 下敷き（角を落とした形）。選択中・ホバー時だけ見せる */
   .cat::before {
     inset: 0;
-    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
-    background: linear-gradient(140deg, rgba(77, 242, 255, .16), rgba(255, 91, 208, .07));
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    background: rgba(255, 255, 255, .06);
     opacity: 0;
   }
 
-  /* 選択中の縦バー。色が見えない環境でも位置と形で分かるようにする。 */
+  /* 選択中の縦バー。色が見えない環境でも位置と形で分かるようにする */
   .cat::after {
-    inset: auto;
-    left: -4px;
-    top: 50%;
+    inset: 10px auto 10px 0;
     z-index: 2;
     width: 4px;
-    height: 0;
-    transform: translateY(-50%);
-    clip-path: polygon(0 6px, 100% 0, 100% 100%, 0 calc(100% - 6px));
+    clip-path: none;
+    border-radius: 2px;
     background: linear-gradient(180deg, #a6fbff, var(--neon) 52%, var(--neon-2));
-    box-shadow: 0 0 4px rgba(255, 255, 255, .65), 0 0 16px rgba(77, 242, 255, .9);
-    transition: height .2s ease;
+    box-shadow: 0 0 4px rgba(255, 255, 255, .5), 0 0 12px rgba(77, 242, 255, .75);
+    transform: scaleY(0);
+    transition: transform .2s ease;
   }
 
-  .cat-glyph {
-    width: 46px;
-    height: 46px;
-    background: rgba(255, 255, 255, .13);
-    clip-path: polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px);
-  }
-  /* 内側パネル（1px残して縁に見せる） */
-  .cat-glyph::before {
-    content: "";
-    position: absolute;
-    inset: 1px;
-    z-index: 1;
-    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-    background: linear-gradient(155deg, #171d2b, #0c1119);
-  }
-  /* 縁を走る光（選択中だけ動かす） */
-  .cat-glyph::after {
-    content: "";
-    position: absolute;
-    inset: -60%;
-    z-index: 0;
-    opacity: 0;
-    background: conic-gradient(from 0deg, transparent 0 52%, var(--neon) 70%, #ffffff 78%, var(--neon-2) 86%, transparent 97%);
-  }
-  .cat-glyph svg { position: relative; z-index: 2; width: 23px; height: 23px; }
+  .cat-glyph { width: 20px; height: 20px; }
+  .cat-glyph svg { width: 20px; height: 20px; }
 
   .cat-label {
-    display: block;
-    max-width: 100%;
-    font-size: .72rem;    /* 11.5px。7文字程度のカテゴリ名(約80px)まで82px幅に収まる */
-    line-height: 1.25;
-    letter-spacing: 0;    /* 文字を大きくした分、字間を詰めて幅を確保 */
-    text-align: center;
-    color: var(--muted);   /* 10px台の文字なので --muted-2 だとコントラストが足りない */
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: .875rem;               /* 14px */
+    line-height: 1.3;
+    letter-spacing: .02em;
+    color: var(--muted);              /* 背景に対して約7.6:1 */
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
-  .cat:hover::before {
-    opacity: .6;
-    background: linear-gradient(140deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .03));
-  }
-  .cat:hover .cat-glyph { background: rgba(77, 242, 255, .3); }
+  .cat:hover::before { opacity: 1; background: rgba(255, 255, 255, .06); }
+  .cat:hover .cat-glyph { color: #bfeefb; filter: drop-shadow(0 0 5px rgba(77, 242, 255, .5)); }
   .cat:hover .cat-label { color: var(--text); }
 
   .cat.is-active::before {
     opacity: 1;
-    background: linear-gradient(140deg, rgba(77, 242, 255, .16), rgba(255, 91, 208, .07));
+    background: linear-gradient(100deg, rgba(77, 242, 255, .16), rgba(255, 91, 208, .06) 85%);
   }
-  /* スマホ側の .cat.is-active::after（下線つきパネル）より詳細度が同じなので、
-     PC では背景もここで上書きしてバーに戻す */
+  /* スマホ側の .cat.is-active::after（下線つきパネル）と詳細度が同じなので、
+     PC ではここで縦バーに上書きする */
   .cat.is-active::after {
-    height: 46px;
+    transform: scaleY(1);
     background: linear-gradient(180deg, #a6fbff, var(--neon) 52%, var(--neon-2));
   }
-  .cat.is-active .cat-glyph { background: rgba(77, 242, 255, .2); }
-  .cat.is-active .cat-glyph::after { opacity: 1; animation: rail-run 2.8s linear infinite; }
-  .cat.is-active .cat-label { color: #d9f8ff; text-shadow: 0 0 10px rgba(77, 242, 255, .4); }
+  .cat.is-active .cat-glyph {
+    color: #eafcff;
+    filter: drop-shadow(0 0 4px var(--neon)) drop-shadow(0 0 8px rgba(77, 242, 255, .45));
+  }
+  .cat.is-active .cat-label { color: #ddf8ff; text-shadow: 0 0 10px rgba(77, 242, 255, .35); }
 }
-
-@keyframes rail-run { to { transform: rotate(1turn); } }
 
 /* ===================== セクション（棚） ===================== */
 
@@ -1107,12 +1076,4 @@ a { color: inherit; }
   .card-link:focus-visible .shot-img { transform: none; }
   /* 押し込みも動きなので、動きを減らす設定では大きさを変えず少し暗くするだけにする */
   .card-link:active .shot { transform: none; filter: brightness(.85); }
-
-  /* カテゴリの「縁を走る光」は完全に止める（止めた位置で光が残らないよう消す） */
-  .cat-glyph::after { display: none !important; }
-}
-
-@media (prefers-reduced-motion: reduce) and (min-width: 900px) {
-  /* 走る光の代わりに、動かないネオンの縁で選択中を示す */
-  .cat.is-active .cat-glyph { background: linear-gradient(140deg, var(--neon), var(--neon-2)); }
 }
